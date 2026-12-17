@@ -1,0 +1,90 @@
+{
+  "domain": "healthcare",
+  "version": "1.0.0",
+  "title": "Patient Vital Signs (HL7 FHIR R4 Observation, LOINC + UCUM)",
+  "industry": "Healthcare / Remote patient monitoring",
+  "description": "A bedside or wearable monitor emitting HL7 FHIR R4 Observation resources in the vital-signs category. Each reading uses the FHIR Vital Signs profile LOINC codes and UCUM units (heart rate 8867-4, respiratory rate 9279-1, SpO2 2708-6, body temperature 8310-5, systolic 8480-6 / diastolic 8462-4), carried as Observation.component like the FHIR blood-pressure pattern. Alert thresholds follow the NEWS2 single-parameter 'red score' triggers. All patients are synthetic - no real PHI.",
+  "standards": [
+    {"name": "HL7 FHIR R4 Observation resource", "url": "https://hl7.org/fhir/R4/observation.html"},
+    {
+      "name": "HL7 FHIR R4 Vital Signs profile (LOINC codes + UCUM units)",
+      "url": "https://hl7.org/fhir/R4/observation-vitalsigns.html"
+    },
+    {"name": "LOINC", "url": "https://loinc.org/"},
+    {"name": "UCUM - Unified Code for Units of Measure", "url": "https://ucum.org/"},
+    {
+      "name": "Royal College of Physicians - National Early Warning Score 2 (NEWS2)",
+      "url": "https://www.rcp.ac.uk/improving-care/resources/national-early-warning-score-news-2/",
+      "notes": "Thresholds that score 3 on a single parameter trigger an urgent clinical review."
+    }
+  ],
+  "locale": "en_US",
+  "device_id": "{patient_id}",
+  "topic": "dt/telemetry-lab/healthcare/{device_id}/vitals",
+  "default_tick": 60.0,
+  "message_id_field": "id",
+  "timestamp_field": "effectiveDateTime",
+  "profiles": [
+    {"patient_id": "pat-0001", "ward": "ICU-3", "bed": "B12", "monitor": "Synthetic bedside monitor ICU-3/B12", "hr_base": 78, "rr_base": 15, "spo2_base": 97, "temp_base": 36.8, "sys_base": 122, "dia_base": 79},
+    {"patient_id": "pat-0002", "ward": "ICU-3", "bed": "B14", "monitor": "Synthetic bedside monitor ICU-3/B14", "hr_base": 88, "rr_base": 17, "spo2_base": 95, "temp_base": 37.2, "sys_base": 131, "dia_base": 84},
+    {"patient_id": "pat-0003", "ward": "Cardiology-2", "bed": "C03", "monitor": "Synthetic telemetry pack C03", "hr_base": 64, "rr_base": 13, "spo2_base": 98, "temp_base": 36.6, "sys_base": 116, "dia_base": 74},
+    {"patient_id": "pat-0004", "ward": "Post-op", "bed": "P07", "monitor": "Synthetic bedside monitor P07", "hr_base": 92, "rr_base": 18, "spo2_base": 96, "temp_base": 37.5, "sys_base": 108, "dia_base": 69},
+    {"patient_id": "pat-0005", "ward": "Home monitoring", "bed": "-", "monitor": "Synthetic wearable patch W-5", "hr_base": 71, "rr_base": 14, "spo2_base": 98, "temp_base": 36.7, "sys_base": 125, "dia_base": 81},
+    {"patient_id": "pat-0006", "ward": "Respiratory", "bed": "R02", "monitor": "Synthetic bedside monitor R02", "hr_base": 84, "rr_base": 19, "spo2_base": 94, "temp_base": 37.0, "sys_base": 128, "dia_base": 80}
+  ],
+  "payload": {
+    "resourceType": "Observation",
+    "id": {"$gen": "uuid"},
+    "meta": {"profile": ["http://hl7.org/fhir/StructureDefinition/vitalsigns"]},
+    "status": "final",
+    "category": [
+      {
+        "coding": [{"system": "http://terminology.hl7.org/CodeSystem/observation-category", "code": "vital-signs", "display": "Vital Signs"}],
+        "text": "Vital Signs"
+      }
+    ],
+    "code": {
+      "coding": [{"system": "http://loinc.org", "code": "85353-1", "display": "Vital signs, weight, height, head circumference, oxygen saturation and BMI panel"}],
+      "text": "Vital signs panel"
+    },
+    "subject": {"reference": {"$gen": "template", "value": "Patient/{device_id}"}},
+    "device": {"display": "$profile.monitor"},
+    "effectiveDateTime": {"$gen": "timestamp"},
+    "component": [
+      {
+        "code": {"coding": [{"system": "http://loinc.org", "code": "8867-4", "display": "Heart rate"}], "text": "Heart rate"},
+        "valueQuantity": {"value": {"$gen": "int", "mode": "walk", "as": "heart_rate", "start": "$profile.hr_base", "step": 3, "revert": 0.15, "min": 20, "max": 220, "unit": "/min"}, "unit": "beats/minute", "system": "http://unitsofmeasure.org", "code": "/min"}
+      },
+      {
+        "code": {"coding": [{"system": "http://loinc.org", "code": "9279-1", "display": "Respiratory rate"}], "text": "Respiratory rate"},
+        "valueQuantity": {"value": {"$gen": "int", "mode": "walk", "as": "resp_rate", "start": "$profile.rr_base", "step": 1, "revert": 0.2, "min": 4, "max": 60, "unit": "/min"}, "unit": "breaths/minute", "system": "http://unitsofmeasure.org", "code": "/min"}
+      },
+      {
+        "code": {"coding": [{"system": "http://loinc.org", "code": "2708-6", "display": "Oxygen saturation in Arterial blood"}], "text": "SpO2"},
+        "valueQuantity": {"value": {"$gen": "int", "mode": "walk", "as": "spo2", "start": "$profile.spo2_base", "step": 1, "revert": 0.3, "min": 50, "max": 100, "unit": "%"}, "unit": "%", "system": "http://unitsofmeasure.org", "code": "%"}
+      },
+      {
+        "code": {"coding": [{"system": "http://loinc.org", "code": "8310-5", "display": "Body temperature"}], "text": "Body temperature"},
+        "valueQuantity": {"value": {"$gen": "float", "mode": "walk", "as": "body_temp", "start": "$profile.temp_base", "step": 0.05, "revert": 0.1, "min": 30, "max": 43, "precision": 1, "unit": "Cel"}, "unit": "C", "system": "http://unitsofmeasure.org", "code": "Cel"}
+      },
+      {
+        "code": {"coding": [{"system": "http://loinc.org", "code": "8480-6", "display": "Systolic blood pressure"}], "text": "Systolic blood pressure"},
+        "valueQuantity": {"value": {"$gen": "int", "mode": "walk", "as": "systolic", "start": "$profile.sys_base", "step": 3, "revert": 0.15, "min": 40, "max": 250, "unit": "mm[Hg]"}, "unit": "mmHg", "system": "http://unitsofmeasure.org", "code": "mm[Hg]"}
+      },
+      {
+        "code": {"coding": [{"system": "http://loinc.org", "code": "8462-4", "display": "Diastolic blood pressure"}], "text": "Diastolic blood pressure"},
+        "valueQuantity": {"value": {"$gen": "int", "mode": "walk", "as": "diastolic", "start": "$profile.dia_base", "step": 2, "revert": 0.15, "min": 20, "max": 150, "unit": "mm[Hg]"}, "unit": "mmHg", "system": "http://unitsofmeasure.org", "code": "mm[Hg]"}
+      }
+    ]
+  },
+  "alerts": [
+    {"id": "TACHYCARDIA", "severity": "critical", "description": "Heart rate >= 131 /min (NEWS2 score 3) for 2 readings.", "field": "heart_rate", "op": ">=", "value": 131, "consecutive": 2, "message": "Heart rate {value} /min >= {threshold}"},
+    {"id": "BRADYCARDIA", "severity": "critical", "description": "Heart rate <= 40 /min (NEWS2 score 3) for 2 readings.", "field": "heart_rate", "op": "<=", "value": 40, "consecutive": 2, "message": "Heart rate {value} /min <= {threshold}"},
+    {"id": "HYPOXAEMIA", "severity": "critical", "description": "SpO2 <= 91 % (NEWS2 scale 1 score 3) for 2 readings.", "field": "spo2", "op": "<=", "value": 91, "consecutive": 2, "message": "SpO2 {value} % <= {threshold} %"},
+    {"id": "TACHYPNOEA", "severity": "critical", "description": "Respiratory rate >= 25 /min (NEWS2 score 3).", "field": "resp_rate", "op": ">=", "value": 25, "message": "Respiratory rate {value} /min >= {threshold}"},
+    {"id": "BRADYPNOEA", "severity": "critical", "description": "Respiratory rate <= 8 /min (NEWS2 score 3).", "field": "resp_rate", "op": "<=", "value": 8, "message": "Respiratory rate {value} /min <= {threshold}"},
+    {"id": "HYPOTENSION", "severity": "critical", "description": "Systolic blood pressure <= 90 mmHg (NEWS2 score 3).", "field": "systolic", "op": "<=", "value": 90, "message": "Systolic {value} mmHg <= {threshold}"},
+    {"id": "HYPERTHERMIA", "severity": "warning", "description": "Body temperature >= 39.1 C (NEWS2 score 2).", "field": "body_temp", "op": ">=", "value": 39.1, "message": "Temperature {value} C >= {threshold} C"},
+    {"id": "HYPOTHERMIA", "severity": "critical", "description": "Body temperature <= 35.0 C (NEWS2 score 3).", "field": "body_temp", "op": "<=", "value": 35.0, "message": "Temperature {value} C <= {threshold} C"}
+  ]
+}

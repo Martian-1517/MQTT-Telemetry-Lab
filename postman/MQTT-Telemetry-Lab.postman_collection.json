@@ -1,0 +1,1963 @@
+{
+  "info": {
+    "_postman_id": "aa60dd37-edde-5ee0-9f60-13b500da9be1",
+    "name": "MQTT Telemetry Lab - Telemetry Simulator",
+    "description": "Generate standards-based IoT mock data with asyncio, inject faults, and verify that your application raises the right alerts. Start the simulator (`telemetry-sim serve` or `docker compose up`), select the 'MQTT Telemetry Lab - local' environment, then run the folders in order.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "0. System",
+      "description": "Is the simulator up, and what can it do?",
+      "item": [
+        {
+          "name": "Health",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"status ok\", () => pm.expect(pm.response.json().status).to.eql(\"ok\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Capabilities & limits",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/info",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "info"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "1. Explore schemas",
+      "description": "Standards-based schemas: vehicle (COVESA VSS), flight (OpenSky), bank (Open Banking UK), school (Ed-Fi), construction (ISO 15143-3), healthcare (FHIR), energy (OBIS), cold_chain (GS1 EPCIS). Change the `domain` variable.",
+      "item": [
+        {
+          "name": "List schemas",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/schemas",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "schemas"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get schema",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/schemas/{{domain}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "schemas",
+                "{{domain}}"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Fields & aliases (override targets)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/schemas/{{domain}}/fields",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "schemas",
+                "{{domain}}",
+                "fields"
+              ]
+            },
+            "description": "Every generated field with its alias, generator and mode - use these names in `overrides` and `timeline`."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sample payloads",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/schemas/{{domain}}/sample?count=3&seed=42",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "schemas",
+                "{{domain}}",
+                "sample"
+              ],
+              "query": [
+                {
+                  "key": "count",
+                  "value": "3"
+                },
+                {
+                  "key": "seed",
+                  "value": "42"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "JSON Schema contract",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/schemas/{{domain}}/contract",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "schemas",
+                "{{domain}}",
+                "contract"
+              ]
+            },
+            "description": "Draft 2020-12 JSON Schema of the payloads - give it to the team building the consumer."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Generate data",
+      "description": "`limit` = payloads per device, `period` = seconds between payloads (0 = burst), `devices` = parallel asyncio device tasks. Field behaviours: inc / dec / stale / walk / random / sine.",
+      "item": [
+        {
+          "name": "Preview (instant, nothing saved)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/preview",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "preview"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"domain\": \"{{domain}}\",\n  \"limit\": 3,\n  \"devices\": 2,\n  \"seed\": 7\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Start run - console, 10 payloads at 1/s",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/runs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "runs"
+              ]
+            },
+            "description": "Payloads print in the simulator's terminal (or `docker compose logs -f simulator`).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"domain\": \"{{domain}}\",\n  \"limit\": 10,\n  \"period\": 1,\n  \"sinks\": [\n    \"console\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"run accepted\", () => pm.expect(pm.response.code).to.be.oneOf([200, 202]));",
+                  "const run = pm.response.json();",
+                  "pm.collectionVariables.set(\"runId\", run.run_id);",
+                  "console.log(`runId = ${run.run_id} (${run.status}) - stream: ${run.links.stream}`);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Start run - inc / dec / stale overrides + CSV",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/runs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "runs"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"domain\": \"school\",\n  \"devices\": 3,\n  \"limit\": 60,\n  \"period\": 0.2,\n  \"seed\": 7,\n  \"sinks\": [\n    \"console\",\n    \"csv\"\n  ],\n  \"overrides\": {\n    \"co2\": {\n      \"mode\": \"inc\",\n      \"step\": 25\n    },\n    \"temperature\": {\n      \"mode\": \"stale\",\n      \"start\": 21.5\n    },\n    \"pm25\": {\n      \"mode\": \"dec\",\n      \"step\": 0.2,\n      \"min\": 0\n    }\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"run accepted\", () => pm.expect(pm.response.code).to.be.oneOf([200, 202]));",
+                  "const run = pm.response.json();",
+                  "pm.collectionVariables.set(\"runId\", run.run_id);",
+                  "console.log(`runId = ${run.run_id} (${run.status}) - stream: ${run.links.stream}`);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Start run - fault on one device (timeline) + chaos",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/runs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "runs"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"domain\": \"vehicle\",\n  \"devices\": 5,\n  \"limit\": 40,\n  \"period\": 0.25,\n  \"seed\": 1517,\n  \"sinks\": [\n    \"console\",\n    \"jsonl\"\n  ],\n  \"timeline\": [\n    {\n      \"at\": 10,\n      \"field\": \"coolant_temp\",\n      \"devices\": [\n        0\n      ],\n      \"set\": {\n        \"mode\": \"inc\",\n        \"step\": 2.5\n      },\n      \"note\": \"thermostat stuck\"\n    }\n  ],\n  \"chaos\": {\n    \"duplicate_rate\": 0.05,\n    \"drop_rate\": 0.02,\n    \"null_rate\": 0.01\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"run accepted\", () => pm.expect(pm.response.code).to.be.oneOf([200, 202]));",
+                  "const run = pm.response.json();",
+                  "pm.collectionVariables.set(\"runId\", run.run_id);",
+                  "console.log(`runId = ${run.run_id} (${run.status}) - stream: ${run.links.stream}`);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Start run - publish to MQTT",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/runs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "runs"
+              ]
+            },
+            "description": "Needs a broker: `docker compose --profile mqtt up`. Topic: dt/telemetry-lab/<domain>/<device_id>/... Watch with: docker compose exec mosquitto mosquitto_sub -t 'dt/#' -v",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"domain\": \"{{domain}}\",\n  \"devices\": 3,\n  \"limit\": 20,\n  \"period\": 0.5,\n  \"sinks\": [\n    \"console\",\n    {\n      \"type\": \"mqtt\",\n      \"qos\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"run accepted\", () => pm.expect(pm.response.code).to.be.oneOf([200, 202]));",
+                  "const run = pm.response.json();",
+                  "pm.collectionVariables.set(\"runId\", run.run_id);",
+                  "console.log(`runId = ${run.run_id} (${run.status}) - stream: ${run.links.stream}`);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Start run - bulk burst to CSV (wait)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/runs?wait=True",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "runs"
+              ],
+              "query": [
+                {
+                  "key": "wait",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "25,000 payloads with simulated 15-minute timestamps (~5 days per meter) generated as fast as possible.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"domain\": \"energy\",\n  \"devices\": 50,\n  \"limit\": 500,\n  \"period\": 0,\n  \"seed\": 1,\n  \"sinks\": [\n    \"csv\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"run accepted\", () => pm.expect(pm.response.code).to.be.oneOf([200, 202]));",
+                  "const run = pm.response.json();",
+                  "pm.collectionVariables.set(\"runId\", run.run_id);",
+                  "console.log(`runId = ${run.run_id} (${run.status}) - stream: ${run.links.stream}`);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Monitor a run",
+      "description": "Uses the `runId` collection variable saved by the last 'Start run' request.",
+      "item": [
+        {
+          "name": "List runs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/runs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "runs"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Run status & stats (wait until finished)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/runs/{{runId}}?wait=True&timeout=60",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "runs",
+                "{{runId}}"
+              ],
+              "query": [
+                {
+                  "key": "wait",
+                  "value": "true"
+                },
+                {
+                  "key": "timeout",
+                  "value": "60"
+                }
+              ]
+            },
+            "description": "Drop `wait=true` to poll the live progress instead."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Recent payloads",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/runs/{{runId}}/payloads?limit=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "runs",
+                "{{runId}}",
+                "payloads"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Expected alerts (the oracle)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/runs/{{runId}}/alerts",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "runs",
+                "{{runId}}",
+                "alerts"
+              ]
+            },
+            "description": "The alerts a correct application must raise for this run."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Files",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/runs/{{runId}}/files",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "runs",
+                "{{runId}}",
+                "files"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Download manifest.json",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/runs/{{runId}}/files/manifest.json",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "runs",
+                "{{runId}}",
+                "files",
+                "manifest.json"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Download payloads.csv",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/runs/{{runId}}/files/payloads.csv",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "runs",
+                "{{runId}}",
+                "files",
+                "payloads.csv"
+              ]
+            },
+            "description": "Only exists when the run used the csv sink (the bulk burst run does). Use 'Send and Download' in Postman."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Stop run",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/runs/{{runId}}/stop",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "runs",
+                "{{runId}}",
+                "stop"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Verify alerts",
+      "description": "POST the alerts your application raised; get precision / recall / F1 and PASS/FAIL.",
+      "item": [
+        {
+          "name": "Verify - echo the oracle (sanity check, PASS)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/runs/{{runId}}/verify",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "runs",
+                "{{runId}}",
+                "verify"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reported\": {{reportedAlerts}},\n  \"seq_tolerance\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.sendRequest(pm.variables.replaceIn(\"{{baseUrl}}/api/v1/runs/{{runId}}/alerts\"), (err, res) => {",
+                  "  if (err) { console.error(err); return; }",
+                  "  const reported = res.json().alerts.map(a => ({ rule_id: a.rule_id, device_id: a.device_id, seq: a.seq }));",
+                  "  pm.collectionVariables.set(\"reportedAlerts\", JSON.stringify(reported));",
+                  "});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"verdict PASS\", () => pm.expect(pm.response.json().verdict).to.eql(\"PASS\"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify - example report from your app",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/runs/{{runId}}/verify",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "runs",
+                "{{runId}}",
+                "verify"
+              ]
+            },
+            "description": "`rule_aliases` maps your rule names to simulator ids; `seq_tolerance` accepts slightly late alerts.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reported\": [\n    {\n      \"rule_id\": \"OVERHEAT\",\n      \"device_id\": \"REPLACE-WITH-DEVICE-ID\",\n      \"seq\": 19\n    }\n  ],\n  \"seq_tolerance\": 1,\n  \"rule_aliases\": {\n    \"OVERHEAT\": \"ENGINE_OVERHEAT\"\n  },\n  \"min_severity\": \"warning\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. Scenarios",
+      "description": "Ready-made, reproducible test cases with expected alerts. `?wait=true` returns the scenario_check verdict.",
+      "item": [
+        {
+          "name": "List scenarios",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/scenarios",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "scenarios"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get scenario",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/scenarios/vehicle_engine_overheat",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "scenarios",
+                "vehicle_engine_overheat"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Run - vehicle_engine_overheat",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/scenarios/vehicle_engine_overheat/run?wait=True",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "scenarios",
+                "vehicle_engine_overheat",
+                "run"
+              ],
+              "query": [
+                {
+                  "key": "wait",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"period\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"run accepted\", () => pm.expect(pm.response.code).to.be.oneOf([200, 202]));",
+                  "const run = pm.response.json();",
+                  "pm.collectionVariables.set(\"runId\", run.run_id);",
+                  "console.log(`runId = ${run.run_id} (${run.status}) - stream: ${run.links.stream}`);",
+                  "pm.test(\"scenario expectations met\", () => pm.expect(run.scenario_check && run.scenario_check.passed).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Run - flight_emergency_descent",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/scenarios/flight_emergency_descent/run?wait=True",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "scenarios",
+                "flight_emergency_descent",
+                "run"
+              ],
+              "query": [
+                {
+                  "key": "wait",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"period\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"run accepted\", () => pm.expect(pm.response.code).to.be.oneOf([200, 202]));",
+                  "const run = pm.response.json();",
+                  "pm.collectionVariables.set(\"runId\", run.run_id);",
+                  "console.log(`runId = ${run.run_id} (${run.status}) - stream: ${run.links.stream}`);",
+                  "pm.test(\"scenario expectations met\", () => pm.expect(run.scenario_check && run.scenario_check.passed).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Run - bank_fraud_burst",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/scenarios/bank_fraud_burst/run?wait=True",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "scenarios",
+                "bank_fraud_burst",
+                "run"
+              ],
+              "query": [
+                {
+                  "key": "wait",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"period\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"run accepted\", () => pm.expect(pm.response.code).to.be.oneOf([200, 202]));",
+                  "const run = pm.response.json();",
+                  "pm.collectionVariables.set(\"runId\", run.run_id);",
+                  "console.log(`runId = ${run.run_id} (${run.status}) - stream: ${run.links.stream}`);",
+                  "pm.test(\"scenario expectations met\", () => pm.expect(run.scenario_check && run.scenario_check.passed).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Run - school_co2_buildup",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/scenarios/school_co2_buildup/run?wait=True",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "scenarios",
+                "school_co2_buildup",
+                "run"
+              ],
+              "query": [
+                {
+                  "key": "wait",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"period\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"run accepted\", () => pm.expect(pm.response.code).to.be.oneOf([200, 202]));",
+                  "const run = pm.response.json();",
+                  "pm.collectionVariables.set(\"runId\", run.run_id);",
+                  "console.log(`runId = ${run.run_id} (${run.status}) - stream: ${run.links.stream}`);",
+                  "pm.test(\"scenario expectations met\", () => pm.expect(run.scenario_check && run.scenario_check.passed).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Run - construction_theft_geofence",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/scenarios/construction_theft_geofence/run?wait=True",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "scenarios",
+                "construction_theft_geofence",
+                "run"
+              ],
+              "query": [
+                {
+                  "key": "wait",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"period\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"run accepted\", () => pm.expect(pm.response.code).to.be.oneOf([200, 202]));",
+                  "const run = pm.response.json();",
+                  "pm.collectionVariables.set(\"runId\", run.run_id);",
+                  "console.log(`runId = ${run.run_id} (${run.status}) - stream: ${run.links.stream}`);",
+                  "pm.test(\"scenario expectations met\", () => pm.expect(run.scenario_check && run.scenario_check.passed).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Run - healthcare_patient_deterioration",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/scenarios/healthcare_patient_deterioration/run?wait=True",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "scenarios",
+                "healthcare_patient_deterioration",
+                "run"
+              ],
+              "query": [
+                {
+                  "key": "wait",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"period\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"run accepted\", () => pm.expect(pm.response.code).to.be.oneOf([200, 202]));",
+                  "const run = pm.response.json();",
+                  "pm.collectionVariables.set(\"runId\", run.run_id);",
+                  "console.log(`runId = ${run.run_id} (${run.status}) - stream: ${run.links.stream}`);",
+                  "pm.test(\"scenario expectations met\", () => pm.expect(run.scenario_check && run.scenario_check.passed).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Run - energy_grid_overvoltage",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/scenarios/energy_grid_overvoltage/run?wait=True",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "scenarios",
+                "energy_grid_overvoltage",
+                "run"
+              ],
+              "query": [
+                {
+                  "key": "wait",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"period\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"run accepted\", () => pm.expect(pm.response.code).to.be.oneOf([200, 202]));",
+                  "const run = pm.response.json();",
+                  "pm.collectionVariables.set(\"runId\", run.run_id);",
+                  "console.log(`runId = ${run.run_id} (${run.status}) - stream: ${run.links.stream}`);",
+                  "pm.test(\"scenario expectations met\", () => pm.expect(run.scenario_check && run.scenario_check.passed).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Run - cold_chain_reefer_failure",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/scenarios/cold_chain_reefer_failure/run?wait=True",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "scenarios",
+                "cold_chain_reefer_failure",
+                "run"
+              ],
+              "query": [
+                {
+                  "key": "wait",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"period\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"run accepted\", () => pm.expect(pm.response.code).to.be.oneOf([200, 202]));",
+                  "const run = pm.response.json();",
+                  "pm.collectionVariables.set(\"runId\", run.run_id);",
+                  "console.log(`runId = ${run.run_id} (${run.status}) - stream: ${run.links.stream}`);",
+                  "pm.test(\"scenario expectations met\", () => pm.expect(run.scenario_check && run.scenario_check.passed).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Run - vehicle_chaos_resilience",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/scenarios/vehicle_chaos_resilience/run?wait=True",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "scenarios",
+                "vehicle_chaos_resilience",
+                "run"
+              ],
+              "query": [
+                {
+                  "key": "wait",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"period\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"run accepted\", () => pm.expect(pm.response.code).to.be.oneOf([200, 202]));",
+                  "const run = pm.response.json();",
+                  "pm.collectionVariables.set(\"runId\", run.run_id);",
+                  "console.log(`runId = ${run.run_id} (${run.status}) - stream: ${run.links.stream}`);",
+                  "pm.test(\"scenario expectations met\", () => pm.expect(run.scenario_check && run.scenario_check.passed).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "6. Demo - test an application end-to-end",
+      "description": "Start the demo consumer first: `uvicorn examples.alert_consumer.app:app --port 9000` (or `docker compose --profile demo up`). Run the 4 requests in order.",
+      "item": [
+        {
+          "name": "1. Reset the consumer",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{consumerUrl}}/alerts",
+              "host": [
+                "{{consumerUrl}}"
+              ],
+              "path": [
+                "alerts"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. Run the overheat scenario -> webhook to the consumer",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/scenarios/vehicle_engine_overheat/run?wait=True",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "scenarios",
+                "vehicle_engine_overheat",
+                "run"
+              ],
+              "query": [
+                {
+                  "key": "wait",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"period\": 0.02,\n  \"sinks\": [\n    \"console\",\n    {\n      \"type\": \"webhook\",\n      \"url\": \"{{consumerIngestUrl}}\"\n    }\n  ],\n  \"chaos\": {\n    \"duplicate_rate\": 0.05\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"run accepted\", () => pm.expect(pm.response.code).to.be.oneOf([200, 202]));",
+                  "const run = pm.response.json();",
+                  "pm.collectionVariables.set(\"runId\", run.run_id);",
+                  "console.log(`runId = ${run.run_id} (${run.status}) - stream: ${run.links.stream}`);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3. Alerts raised by the consumer",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{consumerUrl}}/alerts",
+              "host": [
+                "{{consumerUrl}}"
+              ],
+              "path": [
+                "alerts"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set(\"consumerReport\", JSON.stringify(pm.response.json()));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4. Verify the consumer against the oracle",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/runs/{{runId}}/verify",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "runs",
+                "{{runId}}",
+                "verify"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{{consumerReport}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"consumer raised the right alerts\", () => pm.expect(pm.response.json().verdict).to.eql(\"PASS\"));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "7. Live open data (OpenSky)",
+      "description": "Seed flight simulations with real aircraft currently in the air (anonymous: 400 credits/day; 1 credit per request).",
+      "item": [
+        {
+          "name": "Fetch live aircraft",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/opendata/opensky/fetch",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "opendata",
+                "opensky",
+                "fetch"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"bbox\": [\n    49.5,\n    -2.5,\n    53.5,\n    3.5\n  ],\n  \"limit\": 10\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List profile files",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/opendata/profiles",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "opendata",
+                "profiles"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Simulate the live aircraft",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/runs",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "runs"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"domain\": \"flight\",\n  \"devices\": 10,\n  \"limit\": 30,\n  \"period\": 0.5,\n  \"profiles_file\": \"flight_opensky_latest.json\",\n  \"sinks\": [\n    \"console\",\n    \"csv\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"run accepted\", () => pm.expect(pm.response.code).to.be.oneOf([200, 202]));",
+                  "const run = pm.response.json();",
+                  "pm.collectionVariables.set(\"runId\", run.run_id);",
+                  "console.log(`runId = ${run.run_id} (${run.status}) - stream: ${run.links.stream}`);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "8. Bring your own schema",
+      "description": "Any industry can add a domain: validate it, register it, then use it like the built-ins.",
+      "item": [
+        {
+          "name": "Validate a custom schema",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/schemas/validate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "schemas",
+                "validate"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"domain\": \"greenhouse\",\n  \"version\": \"1.0.0\",\n  \"title\": \"Smart Greenhouse (custom schema example)\",\n  \"industry\": \"Agriculture\",\n  \"description\": \"Example of a user-defined schema: register it at runtime with POST /api/v1/schemas (or drop it into schemas/custom/). Soil moisture drains ('dec') until irrigation refills it ('reset'), air temperature follows a daily sine curve, CO2 wanders.\",\n  \"standards\": [\n    {\n      \"name\": \"Custom / in-house\",\n      \"notes\": \"Replace with the standard your organisation uses.\"\n    }\n  ],\n  \"device_id\": \"GH-{index:03d}\",\n  \"topic\": \"dt/telemetry-lab/greenhouse/{device_id}/telemetry\",\n  \"default_tick\": 300,\n  \"message_id_field\": \"messageId\",\n  \"payload\": {\n    \"messageId\": {\n      \"$gen\": \"uuid\"\n    },\n    \"deviceId\": {\n      \"$gen\": \"device_id\"\n    },\n    \"ts\": {\n      \"$gen\": \"timestamp\"\n    },\n    \"soilMoisturePct\": {\n      \"$gen\": \"float\",\n      \"mode\": \"dec\",\n      \"as\": \"soil_moisture\",\n      \"start\": [\n        55,\n        70\n      ],\n      \"step\": [\n        0.3,\n        0.8\n      ],\n      \"min\": 20,\n      \"max\": 100,\n      \"on_limit\": \"reset\",\n      \"precision\": 1,\n      \"unit\": \"%\"\n    },\n    \"airTempC\": {\n      \"$gen\": \"float\",\n      \"mode\": \"sine\",\n      \"as\": \"air_temp\",\n      \"start\": 24,\n      \"amplitude\": 6,\n      \"period_s\": 86400,\n      \"noise\": 0.3,\n      \"precision\": 1,\n      \"unit\": \"Cel\"\n    },\n    \"co2Ppm\": {\n      \"$gen\": \"int\",\n      \"mode\": \"walk\",\n      \"as\": \"co2\",\n      \"start\": 800,\n      \"step\": 25,\n      \"revert\": 0.1,\n      \"min\": 300,\n      \"max\": 2000,\n      \"unit\": \"ppm\"\n    },\n    \"irrigationOn\": {\n      \"$gen\": \"expr\",\n      \"expr\": \"soil_moisture < 30\"\n    }\n  },\n  \"alerts\": [\n    {\n      \"id\": \"SOIL_TOO_DRY\",\n      \"severity\": \"warning\",\n      \"description\": \"Soil moisture below 25 %.\",\n      \"field\": \"soil_moisture\",\n      \"op\": \"<\",\n      \"value\": 25,\n      \"message\": \"Soil moisture {value} %\"\n    },\n    {\n      \"id\": \"HEAT_STRESS\",\n      \"severity\": \"critical\",\n      \"description\": \"Air above 35 C for 2 readings.\",\n      \"field\": \"air_temp\",\n      \"op\": \">\",\n      \"value\": 35,\n      \"consecutive\": 2,\n      \"message\": \"Air temperature {value} C\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Register it (in memory)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/schemas?overwrite=True",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "schemas"
+              ],
+              "query": [
+                {
+                  "key": "overwrite",
+                  "value": "true"
+                }
+              ]
+            },
+            "description": "Add `persist=true` to also save it to schemas/custom/greenhouse.json.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"domain\": \"greenhouse\",\n  \"version\": \"1.0.0\",\n  \"title\": \"Smart Greenhouse (custom schema example)\",\n  \"industry\": \"Agriculture\",\n  \"description\": \"Example of a user-defined schema: register it at runtime with POST /api/v1/schemas (or drop it into schemas/custom/). Soil moisture drains ('dec') until irrigation refills it ('reset'), air temperature follows a daily sine curve, CO2 wanders.\",\n  \"standards\": [\n    {\n      \"name\": \"Custom / in-house\",\n      \"notes\": \"Replace with the standard your organisation uses.\"\n    }\n  ],\n  \"device_id\": \"GH-{index:03d}\",\n  \"topic\": \"dt/telemetry-lab/greenhouse/{device_id}/telemetry\",\n  \"default_tick\": 300,\n  \"message_id_field\": \"messageId\",\n  \"payload\": {\n    \"messageId\": {\n      \"$gen\": \"uuid\"\n    },\n    \"deviceId\": {\n      \"$gen\": \"device_id\"\n    },\n    \"ts\": {\n      \"$gen\": \"timestamp\"\n    },\n    \"soilMoisturePct\": {\n      \"$gen\": \"float\",\n      \"mode\": \"dec\",\n      \"as\": \"soil_moisture\",\n      \"start\": [\n        55,\n        70\n      ],\n      \"step\": [\n        0.3,\n        0.8\n      ],\n      \"min\": 20,\n      \"max\": 100,\n      \"on_limit\": \"reset\",\n      \"precision\": 1,\n      \"unit\": \"%\"\n    },\n    \"airTempC\": {\n      \"$gen\": \"float\",\n      \"mode\": \"sine\",\n      \"as\": \"air_temp\",\n      \"start\": 24,\n      \"amplitude\": 6,\n      \"period_s\": 86400,\n      \"noise\": 0.3,\n      \"precision\": 1,\n      \"unit\": \"Cel\"\n    },\n    \"co2Ppm\": {\n      \"$gen\": \"int\",\n      \"mode\": \"walk\",\n      \"as\": \"co2\",\n      \"start\": 800,\n      \"step\": 25,\n      \"revert\": 0.1,\n      \"min\": 300,\n      \"max\": 2000,\n      \"unit\": \"ppm\"\n    },\n    \"irrigationOn\": {\n      \"$gen\": \"expr\",\n      \"expr\": \"soil_moisture < 30\"\n    }\n  },\n  \"alerts\": [\n    {\n      \"id\": \"SOIL_TOO_DRY\",\n      \"severity\": \"warning\",\n      \"description\": \"Soil moisture below 25 %.\",\n      \"field\": \"soil_moisture\",\n      \"op\": \"<\",\n      \"value\": 25,\n      \"message\": \"Soil moisture {value} %\"\n    },\n    {\n      \"id\": \"HEAT_STRESS\",\n      \"severity\": \"critical\",\n      \"description\": \"Air above 35 C for 2 readings.\",\n      \"field\": \"air_temp\",\n      \"op\": \">\",\n      \"value\": 35,\n      \"consecutive\": 2,\n      \"message\": \"Air temperature {value} C\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sample it",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/schemas/greenhouse/sample?count=3",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "schemas",
+                "greenhouse",
+                "sample"
+              ],
+              "query": [
+                {
+                  "key": "count",
+                  "value": "3"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8000"
+    },
+    {
+      "key": "domain",
+      "value": "vehicle"
+    },
+    {
+      "key": "runId",
+      "value": ""
+    },
+    {
+      "key": "consumerUrl",
+      "value": "http://localhost:9000"
+    },
+    {
+      "key": "consumerIngestUrl",
+      "value": "http://localhost:9000/ingest"
+    },
+    {
+      "key": "reportedAlerts",
+      "value": "[]"
+    },
+    {
+      "key": "consumerReport",
+      "value": "{\"reported\": []}"
+    }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "name": "construction_theft_geofence",
+  "title": "Excavator stolen from a job site on a trailer",
+  "description": "Four machines work their sites (5-minute snapshots). At snapshot 20 the excavator in Pune has its engine off and starts moving north at ~10 km/h ('inc' latitude) - it is being trailered away. A correct application raises GEOFENCE_EXIT exactly once for that machine, on the very first moving snapshot (~830 m from the site centre, fence 500 m), and keeps quiet while it stays outside. Nothing else may fire.",
+  "domain": "construction",
+  "tags": ["geofence", "theft", "iso-15143-3"],
+  "run": {
+    "devices": 4,
+    "limit": 36,
+    "period": 0.1,
+    "tick": 300,
+    "seed": 15143,
+    "sinks": ["console", "csv"],
+    "timeline": [
+      {"at": 20, "field": "running", "devices": [0], "set": false, "note": "engine off - loaded on a trailer"},
+      {"at": 20, "field": "lat", "devices": [0], "set": {"mode": "inc", "step": 0.0075}, "note": "~830 m north per 5-minute snapshot"}
+    ]
+  },
+  "expect": [
+    {"rule_id": "GEOFENCE_EXIT", "device_index": 0, "count": 1}
+  ],
+  "exclusive": true
+}

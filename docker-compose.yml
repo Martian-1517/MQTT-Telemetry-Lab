@@ -1,0 +1,71 @@
+# MQTT Telemetry Lab - local stack
+#
+#   docker compose up --build                     # simulator only  -> http://localhost:8000
+#   docker compose --profile mqtt up --build      # + Mosquitto MQTT broker on :1883
+#   docker compose --profile demo up --build      # + demo "application under test" on :9000
+#   docker compose --profile mqtt --profile demo up --build   # everything
+#
+# Generated CSV/JSONL files appear in ./output on your machine.
+name: mqtt-telemetry-lab
+
+services:
+  simulator:
+    build:
+      context: .
+      args:
+        APP_UID: ${APP_UID:-1000}   # Linux: export APP_UID=$(id -u) so ./output stays writable
+    image: mqtt-telemetry-lab:latest
+    container_name: telemetry-simulator
+    ports:
+      - "${SIM_PORT:-8000}:8000"
+    environment:
+      SIM_LOG_LEVEL: ${SIM_LOG_LEVEL:-INFO}
+      SIM_MQTT_HOST: ${SIM_MQTT_HOST:-mosquitto}
+      SIM_MQTT_PORT: ${SIM_MQTT_PORT:-1883}
+      SIM_MAX_DEVICES: ${SIM_MAX_DEVICES:-10000}
+      SIM_MAX_PAYLOADS_PER_RUN: ${SIM_MAX_PAYLOADS_PER_RUN:-1000000}
+      OPENSKY_CLIENT_ID: ${OPENSKY_CLIENT_ID:-}
+      OPENSKY_CLIENT_SECRET: ${OPENSKY_CLIENT_SECRET:-}
+      COLUMNS: 160  # wider console lines in `docker compose logs`
+    volumes:
+      - ./output:/app/output              # generated CSV / JSONL / manifests
+      - ./data:/app/data                  # live OpenSky profiles
+      - ./schemas:/app/schemas            # edit or add schemas without rebuilding
+      - ./scenarios:/app/scenarios
+    tty: true                             # coloured console output in the logs
+    restart: unless-stopped
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    container_name: telemetry-mosquitto
+    profiles: ["mqtt"]
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./docker/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+    restart: unless-stopped
+
+  alert-consumer:
+    build:
+      context: .
+      args:
+        APP_UID: ${APP_UID:-1000}
+    image: mqtt-telemetry-lab:latest
+    container_name: telemetry-alert-consumer
+    profiles: ["demo"]
+    depends_on:
+      - simulator
+    entrypoint: ["python", "-m", "uvicorn"]
+    command: ["examples.alert_consumer.app:app", "--host", "0.0.0.0", "--port", "9000"]
+    environment:
+      CONSUMER_OVERHEAT_THRESHOLD: ${CONSUMER_OVERHEAT_THRESHOLD:-110}
+      CONSUMER_DEBOUNCE: ${CONSUMER_DEBOUNCE:-2}
+      CONSUMER_DEDUPE: ${CONSUMER_DEDUPE:-true}
+    ports:
+      - "9000:9000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9000/health', timeout=4)"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped

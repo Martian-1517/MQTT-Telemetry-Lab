@@ -1,0 +1,165 @@
+{
+  "domain": "construction",
+  "version": "1.0.0",
+  "title": "Construction Equipment Telematics (ISO/TS 15143-3 / AEMP 2.0 + SAE J1939)",
+  "industry": "Construction / Heavy equipment",
+  "description": "A mixed fleet of construction machines (excavators, loaders, haulers, backhoes) reporting the ISO 15143-3 (AEMP 2.0) telematics data elements - location, cumulative operating and idle hours, fuel used, fuel and DEF remaining, odometer, load counts - plus SAE J1939 engine diagnostics. Fuel remaining is derived from fuel burned, and every machine has a job-site geofence for theft / unauthorised-movement alerts. Snapshots default to every 10 minutes of simulated time.",
+  "standards": [
+    {
+      "name": "ISO/TS 15143-3:2020 Earth-moving machinery and mobile road construction machinery - Worksite data exchange - Part 3: Telematics data (AEMP 2.0)",
+      "url": "https://www.iso.org/standard/76394.html"
+    },
+    {
+      "name": "AEMP 2.0 data element reference",
+      "url": "https://flespi.com/protocols/aemp",
+      "notes": "EquipmentHeader, Location, CumulativeOperatingHours, CumulativeIdleHours, FuelUsed, FuelUsedLast24, FuelRemaining, DEFRemaining, EngineStatus, Distance, CumulativeLoadCount, AverageLoadFactorLast24."
+    },
+    {
+      "name": "SAE J1939 (heavy-duty vehicle network) - SPN 190 engine speed, SPN 110 coolant temperature, SPN 100 oil pressure",
+      "url": "https://en.wikipedia.org/wiki/SAE_J1939"
+    }
+  ],
+  "locale": "en_US",
+  "device_id": "{equipment_id}",
+  "topic": "dt/telemetry-lab/construction/{device_id}/aemp",
+  "default_tick": 600.0,
+  "message_id_field": "snapshotId",
+  "timestamp_field": "snapshotTime",
+  "profiles": [
+    {"equipment_id": "EX-320-0042", "oem": "Caterpillar", "model": "320", "serial": "CAT0320GKXE00342", "pin": "CAT00320VKXE00342", "machine_type": "Excavator", "site": "Pune Metro - Hinjewadi", "site_lat": 18.5913, "site_lon": 73.7389, "altitude_m": 570, "geofence_m": 500, "fuel_tank_l": 345, "def_tank_l": 39, "burn_lph": 14.0, "start_hours": 4210.5, "start_idle_hours": 1022.4, "start_fuel_used_l": 51210.0, "start_odometer_km": 1840.2, "start_loads": 25120},
+    {"equipment_id": "WL-644-0007", "oem": "John Deere", "model": "644 P-Tier", "serial": "1DW644PXHPF00071", "pin": "1DW644PXHPF000071", "machine_type": "Wheel Loader", "site": "Columbus IN - Plant expansion", "site_lat": 39.2014, "site_lon": -85.9214, "altitude_m": 190, "geofence_m": 600, "fuel_tank_l": 370, "def_tank_l": 30, "burn_lph": 18.0, "start_hours": 6120.2, "start_idle_hours": 1530.0, "start_fuel_used_l": 96400.0, "start_odometer_km": 7310.9, "start_loads": 61240},
+    {"equipment_id": "AH-A40-0013", "oem": "Volvo", "model": "A40G", "serial": "VCEA40GT00130133", "pin": "VCEA40GT0E0130133", "machine_type": "Articulated Hauler", "site": "Houston - I-45 widening", "site_lat": 29.7604, "site_lon": -95.3698, "altitude_m": 15, "geofence_m": 1500, "fuel_tank_l": 556, "def_tank_l": 51, "burn_lph": 22.0, "start_hours": 9812.0, "start_idle_hours": 2210.7, "start_fuel_used_l": 188900.0, "start_odometer_km": 61204.4, "start_loads": 30110},
+    {"equipment_id": "EX-PC210-0021", "oem": "Komatsu", "model": "PC210LC-11", "serial": "KMTPC210V0021021", "pin": "KMTPC210V00021021", "machine_type": "Excavator", "site": "London - Thames Tideway", "site_lat": 51.4846, "site_lon": -0.1250, "altitude_m": 12, "geofence_m": 400, "fuel_tank_l": 400, "def_tank_l": 36, "burn_lph": 12.0, "start_hours": 3102.8, "start_idle_hours": 790.1, "start_fuel_used_l": 33700.0, "start_odometer_km": 920.5, "start_loads": 18760},
+    {"equipment_id": "BL-3CX-0055", "oem": "JCB", "model": "3CX", "serial": "JCB3CX4TCN0550055", "pin": "JCB3CX4TCN0550055", "machine_type": "Backhoe Loader", "site": "Dubai - Creek Harbour", "site_lat": 25.2000, "site_lon": 55.3500, "altitude_m": 5, "geofence_m": 450, "fuel_tank_l": 160, "def_tank_l": 18, "burn_lph": 7.0, "start_hours": 2256.4, "start_idle_hours": 640.0, "start_fuel_used_l": 14820.0, "start_odometer_km": 3388.0, "start_loads": 9875},
+    {"equipment_id": "EX-ZX350-0009", "oem": "Hitachi", "model": "ZX350LC-7", "serial": "HCMZX350C00090009", "pin": "HCMZX350C00090009", "machine_type": "Excavator", "site": "Bengaluru - Outer Ring Road", "site_lat": 12.9352, "site_lon": 77.6245, "altitude_m": 920, "geofence_m": 500, "fuel_tank_l": 650, "def_tank_l": 64, "burn_lph": 20.0, "start_hours": 7734.1, "start_idle_hours": 1881.3, "start_fuel_used_l": 140330.0, "start_odometer_km": 2102.7, "start_loads": 47105}
+  ],
+  "variables": {
+    "running": {"$gen": "bool", "probability": 0.85},
+    "idle": {"$gen": "expr", "expr": "running and chance(0.25)"}
+  },
+  "payload": {
+    "snapshotId": {"$gen": "uuid"},
+    "snapshotTime": {"$gen": "timestamp"},
+    "EquipmentHeader": {
+      "OEMName": "$profile.oem",
+      "Model": "$profile.model",
+      "EquipmentID": {"$gen": "device_id"},
+      "SerialNumber": "$profile.serial",
+      "PIN": "$profile.pin",
+      "MachineType": "$profile.machine_type",
+      "Site": "$profile.site"
+    },
+    "Location": {
+      "datetime": {"$gen": "timestamp"},
+      "Latitude": {"$gen": "float", "mode": "walk", "as": "lat", "start": "$profile.site_lat", "step": 0.0002, "revert": 0.3, "min": -90, "max": 90, "precision": 6, "unit": "degrees"},
+      "Longitude": {"$gen": "float", "mode": "walk", "as": "lon", "start": "$profile.site_lon", "step": 0.0002, "revert": 0.3, "min": -180, "max": 180, "precision": 6, "unit": "degrees"},
+      "Altitude": "$profile.altitude_m",
+      "AltitudeUnits": "metre"
+    },
+    "CumulativeOperatingHours": {
+      "datetime": {"$gen": "timestamp"},
+      "Hour": {"$gen": "expr", "as": "operating_hours", "start": "$profile.start_hours", "expr": "prev.operating_hours + (dt / 3600 if running else 0)", "precision": 2, "unit": "h"}
+    },
+    "CumulativeIdleHours": {
+      "datetime": {"$gen": "timestamp"},
+      "Hour": {"$gen": "expr", "as": "idle_hours", "start": "$profile.start_idle_hours", "expr": "prev.idle_hours + (dt / 3600 if idle else 0)", "precision": 2, "unit": "h"}
+    },
+    "FuelUsed": {
+      "FuelUnits": "litre",
+      "FuelConsumed": {"$gen": "expr", "as": "fuel_used", "start": "$profile.start_fuel_used_l", "expr": "prev.fuel_used + (profile['burn_lph'] * (0.35 if idle else 1.0) * dt / 3600 if running else 0)", "precision": 2, "unit": "L"}
+    },
+    "FuelUsedLast24": {
+      "FuelUnits": "litre",
+      "FuelConsumed": {"$gen": "float", "mode": "walk", "as": "fuel_used_24h", "start": [70, 160], "step": 4, "revert": 0.1, "min": 0, "max": 600, "precision": 1, "unit": "L"}
+    },
+    "FuelRemaining": {
+      "Percent": {"$gen": "expr", "as": "fuel_pct", "start": [45, 95], "expr": "max(0, prev.fuel_pct - (fuel_used - prev.fuel_used) / profile['fuel_tank_l'] * 100)", "precision": 2, "unit": "percent"},
+      "FuelTankCapacity": "$profile.fuel_tank_l",
+      "FuelTankCapacityUnits": "litre"
+    },
+    "DEFRemaining": {
+      "Percent": {"$gen": "float", "mode": "dec", "as": "def_pct", "start": [40, 90], "step": [0.05, 0.2], "min": 0, "max": 100, "precision": 1, "unit": "percent"},
+      "DEFTankCapacity": "$profile.def_tank_l",
+      "DEFTankCapacityUnits": "litre"
+    },
+    "EngineStatus": {
+      "Running": {"$gen": "expr", "as": "engine_running", "expr": "running"}
+    },
+    "Distance": {
+      "OdometerUnits": "kilometre",
+      "Odometer": {"$gen": "expr", "as": "odometer", "start": "$profile.start_odometer_km", "expr": "prev.odometer + (uniform(0, 4) * dt / 3600 if running else 0)", "precision": 2, "unit": "km"}
+    },
+    "CumulativeLoadCount": {
+      "Count": {"$gen": "expr", "as": "loads", "start": "$profile.start_loads", "expr": "prev.loads + (randint(0, 3) if running and not idle else 0)", "cast": "int"}
+    },
+    "AverageLoadFactorLast24": {
+      "Percent": {"$gen": "int", "mode": "walk", "as": "load_factor_24h", "start": [45, 70], "step": 3, "revert": 0.1, "min": 0, "max": 100, "unit": "percent"}
+    },
+    "EngineDiagnostics": {
+      "Standard": "SAE J1939-71",
+      "EngineSpeed": {"SPN": 190, "Value": {"$gen": "expr", "as": "rpm", "expr": "(randint(750, 850) if idle else randint(1500, 1950)) if running else 0", "unit": "rpm"}, "Units": "rpm"},
+      "EngineCoolantTemperature": {"SPN": 110, "Value": {"$gen": "float", "mode": "walk", "as": "coolant_temp", "start": [82, 90], "step": 0.8, "revert": 0.15, "min": -40, "max": 130, "precision": 1, "unit": "Cel"}, "Units": "Cel"},
+      "EngineOilPressure": {"SPN": 100, "Value": {"$gen": "int", "mode": "walk", "as": "oil_pressure", "start": [300, 380], "step": 10, "revert": 0.2, "min": 0, "max": 1000, "unit": "kPa"}, "Units": "kPa"},
+      "ActiveFaultCodes": {"$gen": "const", "as": "fault_codes", "value": []}
+    }
+  },
+  "alerts": [
+    {
+      "id": "LOW_FUEL",
+      "severity": "warning",
+      "description": "Fuel remaining at or below 15 %.",
+      "field": "fuel_pct",
+      "op": "<=",
+      "value": 15,
+      "message": "Fuel remaining {value} % <= {threshold} %"
+    },
+    {
+      "id": "LOW_DEF",
+      "severity": "warning",
+      "description": "Diesel exhaust fluid at or below 10 % - SCR engine derate is imminent.",
+      "field": "def_pct",
+      "op": "<=",
+      "value": 10,
+      "message": "DEF remaining {value} % <= {threshold} %"
+    },
+    {
+      "id": "ENGINE_OVERHEAT",
+      "severity": "critical",
+      "description": "J1939 SPN 110 coolant temperature at or above 105 C for 2 consecutive snapshots.",
+      "field": "coolant_temp",
+      "op": ">=",
+      "value": 105,
+      "consecutive": 2,
+      "message": "Coolant {value} C >= {threshold} C"
+    },
+    {
+      "id": "LOW_OIL_PRESSURE",
+      "severity": "critical",
+      "description": "J1939 SPN 100 oil pressure below 140 kPa while the engine is running.",
+      "all": [
+        {"field": "oil_pressure", "op": "<", "value": 140},
+        {"field": "engine_running", "op": "==", "value": true}
+      ],
+      "message": "Oil pressure {value} kPa below {threshold} kPa"
+    },
+    {
+      "id": "GEOFENCE_EXIT",
+      "severity": "critical",
+      "description": "Machine left its job-site geofence (theft or unauthorised movement).",
+      "field": "lat",
+      "lon_field": "lon",
+      "op": "outside_geofence",
+      "center": ["$profile.site_lat", "$profile.site_lon"],
+      "radius_m": "$profile.geofence_m",
+      "message": "{value} m from site centre (fence {threshold} m)"
+    },
+    {
+      "id": "ACTIVE_FAULT",
+      "severity": "warning",
+      "description": "One or more active J1939 diagnostic trouble codes (DM1).",
+      "field": "fault_codes",
+      "op": "not_empty",
+      "message": "Active fault codes: {value}"
+    }
+  ]
+}

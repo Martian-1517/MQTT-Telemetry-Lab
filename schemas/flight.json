@@ -1,0 +1,116 @@
+{
+  "domain": "flight",
+  "version": "1.0.0",
+  "title": "Aircraft State Vectors (OpenSky Network / ADS-B)",
+  "industry": "Aviation",
+  "description": "Airborne aircraft broadcasting ADS-B state vectors using exactly the field names, units and enumerations of the OpenSky Network REST API state vector. Position is integrated from velocity and true track, and vertical_rate is derived from the change in barometric altitude, so descent scenarios produce physically consistent data. Replace the bundled profiles with live aircraft via 'telemetry-sim fetch-opensky'.",
+  "standards": [
+    {
+      "name": "OpenSky Network REST API - state vectors",
+      "url": "https://openskynetwork.github.io/opensky-api/rest.html",
+      "notes": "icao24, callsign, origin_country, time_position, last_contact, longitude, latitude, baro_altitude (m), on_ground, velocity (m/s), true_track (deg), vertical_rate (m/s), sensors, geo_altitude, squawk, spi, position_source, category."
+    },
+    {
+      "name": "ICAO transponder (squawk) codes",
+      "url": "https://en.wikipedia.org/wiki/List_of_transponder_codes",
+      "notes": "7500 unlawful interference, 7600 radio failure, 7700 general emergency."
+    },
+    {
+      "name": "ADS-B (RTCA DO-260B / EUROCAE ED-102A)",
+      "url": "https://en.wikipedia.org/wiki/Automatic_Dependent_Surveillance%E2%80%93Broadcast"
+    }
+  ],
+  "locale": "en_US",
+  "device_id": "{icao24}",
+  "topic": "dt/telemetry-lab/flight/{device_id}/state-vector",
+  "default_tick": 5.0,
+  "timestamp_field": "last_contact",
+  "notes": [
+    "Bundled profiles are fictitious aircraft with realistic ICAO 24-bit address ranges and airline callsign formats.",
+    "category follows OpenSky: 4 = Large (75000-300000 lbs), 6 = Heavy (> 300000 lbs)."
+  ],
+  "profiles": [
+    {"icao24": "4ca7b5", "callsign": "RYR8LK", "origin_country": "Ireland", "latitude": 53.61, "longitude": -4.83, "baro_altitude": 11277.6, "velocity": 230.4, "true_track": 118.2, "squawk": "4217", "category": 4},
+    {"icao24": "406b3a", "callsign": "BAW283", "origin_country": "United Kingdom", "latitude": 54.21, "longitude": -18.52, "baro_altitude": 11887.2, "velocity": 252.1, "true_track": 285.7, "squawk": "6411", "category": 6},
+    {"icao24": "3c6589", "callsign": "DLH4AB", "origin_country": "Germany", "latitude": 50.92, "longitude": 8.31, "baro_altitude": 10668.0, "velocity": 236.0, "true_track": 84.3, "squawk": "1000", "category": 4},
+    {"icao24": "39c4a1", "callsign": "AFR1446", "origin_country": "France", "latitude": 47.13, "longitude": 2.94, "baro_altitude": 11582.4, "velocity": 228.6, "true_track": 161.0, "squawk": "1000", "category": 4},
+    {"icao24": "484b2c", "callsign": "KLM1023", "origin_country": "Kingdom of the Netherlands", "latitude": 51.93, "longitude": 3.52, "baro_altitude": 10363.2, "velocity": 221.3, "true_track": 254.9, "squawk": "1000", "category": 4},
+    {"icao24": "896181", "callsign": "UAE7PK", "origin_country": "United Arab Emirates", "latitude": 26.91, "longitude": 52.33, "baro_altitude": 12192.0, "velocity": 255.2, "true_track": 320.4, "squawk": "2563", "category": 6},
+    {"icao24": "800c1e", "callsign": "AIC101", "origin_country": "India", "latitude": 28.94, "longitude": 72.11, "baro_altitude": 11887.2, "velocity": 248.7, "true_track": 300.1, "squawk": "7211", "category": 6},
+    {"icao24": "801f3a", "callsign": "IGO2131", "origin_country": "India", "latitude": 18.93, "longitude": 74.42, "baro_altitude": 10972.8, "velocity": 230.9, "true_track": 35.6, "squawk": "4321", "category": 4},
+    {"icao24": "a8c1d4", "callsign": "UAL837", "origin_country": "United States", "latitude": 37.62, "longitude": -123.94, "baro_altitude": 11277.6, "velocity": 245.0, "true_track": 290.2, "squawk": "1132", "category": 6},
+    {"icao24": "a3f2b9", "callsign": "AAL100", "origin_country": "United States", "latitude": 40.91, "longitude": -70.24, "baro_altitude": 10668.0, "velocity": 240.3, "true_track": 65.8, "squawk": "3311", "category": 6},
+    {"icao24": "7c6b2d", "callsign": "QFA9", "origin_country": "Australia", "latitude": -31.24, "longitude": 115.93, "baro_altitude": 11582.4, "velocity": 250.6, "true_track": 300.5, "squawk": "3000", "category": 6},
+    {"icao24": "76cdb4", "callsign": "SIA21", "origin_country": "Singapore", "latitude": 1.62, "longitude": 103.94, "baro_altitude": 12496.8, "velocity": 256.1, "true_track": 20.4, "squawk": "2215", "category": 6}
+  ],
+  "payload": {
+    "icao24": {"$gen": "device_id"},
+    "callsign": "$profile.callsign",
+    "origin_country": "$profile.origin_country",
+    "time_position": {"$gen": "timestamp", "format": "epoch", "offset_s": -1},
+    "last_contact": {"$gen": "timestamp", "format": "epoch"},
+    "longitude": {"$gen": "expr", "as": "lon", "start": "$profile.longitude", "expr": "prev.lon + prev.velocity * dt * sin(radians(prev.track)) / (111320 * cos(radians(prev.lat)))", "precision": 5, "unit": "degrees"},
+    "latitude": {"$gen": "expr", "as": "lat", "start": "$profile.latitude", "expr": "prev.lat + prev.velocity * dt * cos(radians(prev.track)) / 111320", "precision": 5, "unit": "degrees"},
+    "baro_altitude": {"$gen": "float", "mode": "walk", "as": "altitude", "start": "$profile.baro_altitude", "step": 3, "revert": 0.2, "min": 0, "max": 13716, "precision": 2, "unit": "m"},
+    "on_ground": {"$gen": "expr", "as": "on_ground", "expr": "altitude <= 0"},
+    "velocity": {"$gen": "float", "mode": "walk", "as": "velocity", "start": "$profile.velocity", "step": 1.5, "revert": 0.1, "min": 0, "max": 340, "precision": 2, "unit": "m/s"},
+    "true_track": {"$gen": "float", "mode": "walk", "as": "track", "start": "$profile.true_track", "step": 0.8, "min": 0, "max": 360, "on_limit": "wrap", "precision": 2, "unit": "degrees"},
+    "vertical_rate": {"$gen": "expr", "as": "vertical_rate", "start": 0.0, "expr": "(altitude - prev.altitude) / dt", "precision": 2, "unit": "m/s"},
+    "sensors": null,
+    "geo_altitude": {"$gen": "expr", "expr": "altitude + 60.96", "precision": 2, "unit": "m"},
+    "squawk": {"$gen": "const", "as": "squawk", "value": "$profile.squawk"},
+    "spi": false,
+    "position_source": 0,
+    "category": "$profile.category"
+  },
+  "alerts": [
+    {
+      "id": "SQUAWK_EMERGENCY",
+      "severity": "critical",
+      "description": "Transponder squawking 7700 (general emergency).",
+      "field": "squawk",
+      "op": "==",
+      "value": "7700",
+      "message": "Squawk 7700 emergency declared"
+    },
+    {
+      "id": "SQUAWK_RADIO_FAILURE",
+      "severity": "warning",
+      "description": "Transponder squawking 7600 (lost communications).",
+      "field": "squawk",
+      "op": "==",
+      "value": "7600",
+      "message": "Squawk 7600 radio failure"
+    },
+    {
+      "id": "SQUAWK_HIJACK",
+      "severity": "critical",
+      "description": "Transponder squawking 7500 (unlawful interference).",
+      "field": "squawk",
+      "op": "==",
+      "value": "7500",
+      "message": "Squawk 7500 unlawful interference"
+    },
+    {
+      "id": "RAPID_DESCENT",
+      "severity": "critical",
+      "description": "Airborne descent faster than 15 m/s (~3000 ft/min) for 2 consecutive state vectors.",
+      "all": [
+        {"field": "vertical_rate", "op": "<", "value": -15},
+        {"field": "on_ground", "op": "==", "value": false}
+      ],
+      "consecutive": 2,
+      "message": "Descending at {value} m/s"
+    },
+    {
+      "id": "LOW_ALTITUDE",
+      "severity": "warning",
+      "description": "Airborne below 300 m barometric altitude.",
+      "all": [
+        {"field": "altitude", "op": "<", "value": 300},
+        {"field": "on_ground", "op": "==", "value": false}
+      ],
+      "message": "Baro altitude {value} m below {threshold} m"
+    }
+  ]
+}

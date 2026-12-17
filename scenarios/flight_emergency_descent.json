@@ -1,0 +1,24 @@
+{
+  "name": "flight_emergency_descent",
+  "title": "Cabin depressurisation: squawk 7700 and emergency descent",
+  "description": "Three aircraft cruise normally. At state vector 12, aircraft #1 squawks 7700 and begins an emergency descent of 200 m per 5-second state vector (-40 m/s, 'dec'), levelling off at 3000 m. Expect SQUAWK_EMERGENCY once and RAPID_DESCENT once for that aircraft. LOW_ALTITUDE must NOT fire - the aircraft never goes below 3000 m - and the other aircraft must stay silent.",
+  "domain": "flight",
+  "tags": ["aviation", "derived-signal", "compound-rule"],
+  "run": {
+    "devices": 3,
+    "limit": 60,
+    "period": 0.2,
+    "tick": 5,
+    "seed": 2024,
+    "sinks": ["console", "jsonl"],
+    "timeline": [
+      {"at": 12, "field": "squawk", "devices": [1], "set": "7700", "note": "crew declares an emergency"},
+      {"at": 12, "field": "altitude", "devices": [1], "set": {"mode": "dec", "step": 200, "min": 3000}, "note": "emergency descent"}
+    ]
+  },
+  "expect": [
+    {"rule_id": "SQUAWK_EMERGENCY", "device_index": 1, "count": 1},
+    {"rule_id": "RAPID_DESCENT", "device_index": 1, "count": 1}
+  ],
+  "exclusive": true
+}

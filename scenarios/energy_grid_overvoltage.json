@@ -1,0 +1,24 @@
+{
+  "name": "energy_grid_overvoltage",
+  "title": "Solar back-feed overvoltage and a tampered meter",
+  "description": "Four smart meters report 15-minute intervals for 12 hours. From interval 8, the London meter (rooftop solar) sees voltage creep up 1.5 V per interval ('inc') until it breaches the EN 50160 253 V limit; at interval 30 the Columbus meter reports a tamper event. Expect OVERVOLTAGE once for meter #1 and METER_TAMPER once for meter #3 - per-meter thresholds come from each meter's profile (230 V vs 120 V networks).",
+  "domain": "energy",
+  "tags": ["smart-meter", "per-device-thresholds", "obis"],
+  "run": {
+    "devices": 4,
+    "limit": 48,
+    "period": 0.1,
+    "tick": 900,
+    "seed": 50160,
+    "sinks": ["console", "csv"],
+    "timeline": [
+      {"at": 8, "field": "voltage", "devices": [1], "set": {"mode": "inc", "step": 1.5, "max": 262}, "note": "PV inverters push the feeder voltage up"},
+      {"at": 30, "field": "tamper", "devices": [3], "set": {"start": true}, "note": "meter cover opened"}
+    ]
+  },
+  "expect": [
+    {"rule_id": "OVERVOLTAGE", "device_index": 1, "count": 1},
+    {"rule_id": "METER_TAMPER", "device_index": 3, "count": 1}
+  ],
+  "exclusive": true
+}

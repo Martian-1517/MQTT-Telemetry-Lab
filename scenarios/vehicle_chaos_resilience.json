@@ -1,0 +1,24 @@
+{
+  "name": "vehicle_chaos_resilience",
+  "title": "Noisy network: drops, duplicates, out-of-order, nulls and spikes",
+  "description": "Ten healthy vehicles stream through a misbehaving network: 3 % of messages are lost, 5 % are redelivered (MQTT QoS 1 is at-least-once), 3 % arrive out of order, 2 % carry a null sensor value and 1 % contain a single-sample outlier (x3). Nothing is actually wrong with any vehicle, so a robust application must raise ZERO alerts: it has to de-duplicate, tolerate gaps and nulls, and not alarm on single-sample spikes (the debounced rules make that possible).",
+  "domain": "vehicle",
+  "tags": ["chaos", "false-positives", "idempotency"],
+  "run": {
+    "devices": 10,
+    "limit": 100,
+    "period": 0.05,
+    "seed": 99,
+    "sinks": [{"type": "console", "every": 25}, "jsonl"],
+    "chaos": {
+      "drop_rate": 0.03,
+      "duplicate_rate": 0.05,
+      "out_of_order_rate": 0.03,
+      "null_rate": 0.02,
+      "spike_rate": 0.01,
+      "spike_factor": 3.0
+    }
+  },
+  "expect": [],
+  "exclusive": true
+}

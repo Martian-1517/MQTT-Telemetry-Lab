@@ -1,0 +1,25 @@
+{
+  "name": "bank_fraud_burst",
+  "title": "Card-fraud burst on a student account",
+  "description": "Six accounts transact normally (with realistic background noise: occasional gambling / crypto merchants and foreign-currency payments). From transaction 15, account #2 is compromised: every transaction is a debit to a crypto exchange (MCC 6051) and amounts escalate by 1,200 each time ('inc' from 900). A correct fraud engine raises HIGH_VALUE_TRANSACTION for each of the 7 fraudulent debits of 5,000 or more, flags every crypto payment and reports the overdraft.",
+  "domain": "bank",
+  "tags": ["fraud", "aml", "level-trigger"],
+  "run": {
+    "devices": 6,
+    "limit": 25,
+    "period": 0.2,
+    "seed": 4242,
+    "sinks": ["console", "csv"],
+    "timeline": [
+      {"at": 15, "field": "cdi", "devices": [2], "set": "Debit", "note": "fraudster only spends"},
+      {"at": 15, "field": "amount", "devices": [2], "set": {"mode": "inc", "start": 900, "step": 1200, "max": 50000}, "note": "escalating amounts"},
+      {"at": 15, "field": "mcc", "devices": [2], "set": "6051", "note": "cash-out via crypto exchange"}
+    ]
+  },
+  "expect": [
+    {"rule_id": "HIGH_VALUE_TRANSACTION", "device_index": 2, "count": 7},
+    {"rule_id": "HIGH_RISK_MERCHANT", "device_index": 2, "min_count": 11},
+    {"rule_id": "ACCOUNT_OVERDRAWN", "device_index": 2, "min_count": 1}
+  ],
+  "exclusive": false
+}

@@ -1,0 +1,23 @@
+{
+  "name": "vehicle_engine_overheat",
+  "title": "Engine overheat on one vehicle in a fleet of five",
+  "description": "Five vehicles drive normally. At payload 10, vehicle #0's thermostat sticks closed and its coolant temperature starts climbing 2.5 C per payload ('inc'); at payload 20 the ECU also sets DTC P0217. A correct application raises ENGINE_OVERHEAT exactly once - only for vehicle #0, one payload after the temperature first reaches 110 C (the rule is debounced over 2 readings) - plus one DTC_PRESENT. Nothing else may fire.",
+  "domain": "vehicle",
+  "tags": ["threshold", "debounce", "single-device-fault"],
+  "run": {
+    "devices": 5,
+    "limit": 40,
+    "period": 0.25,
+    "seed": 1517,
+    "sinks": ["console", "csv"],
+    "timeline": [
+      {"at": 10, "field": "coolant_temp", "devices": [0], "set": {"mode": "inc", "step": 2.5, "max": 125}, "note": "thermostat stuck closed"},
+      {"at": 20, "field": "dtc_list", "devices": [0], "set": ["P0217"], "note": "ECU sets the engine over-temperature code"}
+    ]
+  },
+  "expect": [
+    {"rule_id": "ENGINE_OVERHEAT", "device_index": 0, "count": 1},
+    {"rule_id": "DTC_PRESENT", "device_index": 0, "count": 1}
+  ],
+  "exclusive": true
+}

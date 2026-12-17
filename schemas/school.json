@@ -1,0 +1,130 @@
+{
+  "domain": "school",
+  "version": "1.0.0",
+  "title": "Smart Classroom Environment & Attendance (Ed-Fi + indoor air quality)",
+  "industry": "Education",
+  "description": "A classroom IoT sensor hub reporting indoor environmental quality (CO2, temperature, humidity, PM2.5, noise, light) and occupancy for the current class session, keyed with Ed-Fi Data Standard identifiers (schoolReference, sessionReference, classroomIdentificationCode, attendance event category descriptors). CO2 builds up ('inc') while the class is in session and drops back when the room is aired ('reset' at 1800 ppm) - the classic ventilation alert.",
+  "standards": [
+    {
+      "name": "Ed-Fi Data Standard (School, Session, Location, StudentSchoolAttendanceEvent)",
+      "url": "https://docs.ed-fi.org/reference/data-exchange/data-standard/",
+      "notes": "Bundled schools use the public Ed-Fi sample district 'Grand Bend ISD' (schoolId 255901001 / 255901044 / 255901107)."
+    },
+    {
+      "name": "Ed-Fi attendance event category descriptors",
+      "url": "https://docs.ed-fi.org/reference/data-exchange/data-standard/3/model-reference/student-attendance-domain/best-practices-and-use-cases/"
+    },
+    {
+      "name": "UK DfE Building Bulletin 101 - ventilation, thermal comfort and indoor air quality in schools",
+      "url": "https://www.gov.uk/government/publications/building-bulletin-101-ventilation-for-school-buildings",
+      "notes": "Daily mean CO2 below 1500 ppm; 1000 ppm is a common 'ventilate now' target."
+    },
+    {
+      "name": "WHO Global Air Quality Guidelines (2021)",
+      "url": "https://www.who.int/publications/i/item/9789240034228",
+      "notes": "PM2.5 24-hour guideline 15 ug/m3."
+    }
+  ],
+  "locale": "en_US",
+  "device_id": "{school_code}-{room}",
+  "topic": "dt/telemetry-lab/school/{device_id}/environment",
+  "default_tick": 60.0,
+  "message_id_field": "eventId",
+  "timestamp_field": "eventDateTime",
+  "profiles": [
+    {"schoolId": 255901001, "school_code": "GBHS", "nameOfInstitution": "Grand Bend High School", "room": "SCI-101", "maximumNumberOfSeats": 32, "enrolled": 30, "schoolYear": 2027, "sessionName": "2026-2027 Fall Semester"},
+    {"schoolId": 255901001, "school_code": "GBHS", "nameOfInstitution": "Grand Bend High School", "room": "MATH-204", "maximumNumberOfSeats": 28, "enrolled": 27, "schoolYear": 2027, "sessionName": "2026-2027 Fall Semester"},
+    {"schoolId": 255901044, "school_code": "GBMS", "nameOfInstitution": "Grand Bend Middle School", "room": "ROOM-12", "maximumNumberOfSeats": 30, "enrolled": 28, "schoolYear": 2027, "sessionName": "2026-2027 Fall Semester"},
+    {"schoolId": 255901044, "school_code": "GBMS", "nameOfInstitution": "Grand Bend Middle School", "room": "LAB-03", "maximumNumberOfSeats": 24, "enrolled": 22, "schoolYear": 2027, "sessionName": "2026-2027 Fall Semester"},
+    {"schoolId": 255901107, "school_code": "GBES", "nameOfInstitution": "Grand Bend Elementary School", "room": "102", "maximumNumberOfSeats": 22, "enrolled": 20, "schoolYear": 2027, "sessionName": "2026-2027 Fall Semester"},
+    {"schoolId": 255901107, "school_code": "GBES", "nameOfInstitution": "Grand Bend Elementary School", "room": "206", "maximumNumberOfSeats": 24, "enrolled": 23, "schoolYear": 2027, "sessionName": "2026-2027 Fall Semester"}
+  ],
+  "variables": {
+    "absent": {"$gen": "int", "mode": "stale", "min": 0, "max": 3},
+    "excused": {"$gen": "expr", "expr": "randint(0, absent) if seq == 1 else prev.excused", "cast": "int"},
+    "tardy": {"$gen": "int", "mode": "stale", "min": 0, "max": 2}
+  },
+  "payload": {
+    "eventId": {"$gen": "uuid"},
+    "eventDateTime": {"$gen": "timestamp"},
+    "sensorId": {"$gen": "device_id"},
+    "schoolReference": {"schoolId": "$profile.schoolId", "nameOfInstitution": "$profile.nameOfInstitution"},
+    "sessionReference": {"schoolId": "$profile.schoolId", "schoolYear": "$profile.schoolYear", "sessionName": "$profile.sessionName"},
+    "location": {
+      "classroomIdentificationCode": "$profile.room",
+      "maximumNumberOfSeats": {"$gen": "const", "as": "seats", "value": "$profile.maximumNumberOfSeats"}
+    },
+    "occupancy": {
+      "headcount": {"$gen": "expr", "as": "headcount", "expr": "profile['enrolled'] - absent", "cast": "int"},
+      "enrolled": "$profile.enrolled",
+      "source": "ceiling-mmwave-people-counter"
+    },
+    "attendance": [
+      {"attendanceEventCategoryDescriptor": "uri://ed-fi.org/AttendanceEventCategoryDescriptor#In Attendance", "count": {"$gen": "expr", "expr": "profile['enrolled'] - absent - tardy", "cast": "int"}},
+      {"attendanceEventCategoryDescriptor": "uri://ed-fi.org/AttendanceEventCategoryDescriptor#Tardy", "count": {"$gen": "expr", "expr": "tardy", "cast": "int"}},
+      {"attendanceEventCategoryDescriptor": "uri://ed-fi.org/AttendanceEventCategoryDescriptor#Excused Absence", "count": {"$gen": "expr", "expr": "excused", "cast": "int"}},
+      {"attendanceEventCategoryDescriptor": "uri://ed-fi.org/AttendanceEventCategoryDescriptor#Unexcused Absence", "count": {"$gen": "expr", "expr": "absent - excused", "cast": "int"}}
+    ],
+    "environment": {
+      "co2Ppm": {"$gen": "int", "mode": "inc", "as": "co2", "start": [480, 620], "step": [4, 14], "min": 400, "max": 1800, "on_limit": "reset", "unit": "ppm"},
+      "temperatureC": {"$gen": "float", "mode": "walk", "as": "temperature", "start": [20.5, 22.5], "step": 0.15, "revert": 0.05, "min": 5, "max": 40, "precision": 1, "unit": "Cel"},
+      "relativeHumidityPct": {"$gen": "float", "mode": "walk", "as": "humidity", "start": [38, 50], "step": 0.6, "revert": 0.05, "min": 5, "max": 95, "precision": 1, "unit": "%"},
+      "pm25UgM3": {"$gen": "float", "mode": "walk", "as": "pm25", "start": [4, 9], "step": 0.8, "revert": 0.1, "min": 0, "max": 500, "precision": 1, "unit": "ug/m3"},
+      "noiseDbA": {"$gen": "float", "mode": "walk", "as": "noise_dba", "start": [45, 55], "step": 3, "revert": 0.2, "min": 25, "max": 110, "precision": 1, "unit": "dB(A)"},
+      "illuminanceLux": {"$gen": "int", "mode": "walk", "as": "lux", "start": [380, 480], "step": 15, "revert": 0.2, "min": 0, "max": 2000, "unit": "lx"}
+    },
+    "hvac": {
+      "mode": {"$gen": "choice", "values": ["ventilating", "heating", "cooling"], "mode": "stale"},
+      "windowOpen": {"$gen": "bool", "mode": "stale", "probability": 0.2}
+    }
+  },
+  "alerts": [
+    {
+      "id": "CO2_ELEVATED",
+      "severity": "warning",
+      "description": "CO2 at or above 1000 ppm - ventilate the classroom.",
+      "field": "co2",
+      "op": ">=",
+      "value": 1000,
+      "message": "CO2 {value} ppm >= {threshold} ppm"
+    },
+    {
+      "id": "CO2_CRITICAL",
+      "severity": "critical",
+      "description": "CO2 at or above 1500 ppm (BB101 daily-mean limit).",
+      "field": "co2",
+      "op": ">=",
+      "value": 1500,
+      "message": "CO2 {value} ppm >= {threshold} ppm"
+    },
+    {
+      "id": "PM25_UNHEALTHY",
+      "severity": "warning",
+      "description": "PM2.5 above the WHO 24-hour guideline (15 ug/m3) for 3 consecutive readings.",
+      "field": "pm25",
+      "op": ">",
+      "value": 15,
+      "consecutive": 3,
+      "message": "PM2.5 {value} ug/m3 > {threshold}"
+    },
+    {
+      "id": "TEMPERATURE_OUT_OF_RANGE",
+      "severity": "warning",
+      "description": "Classroom temperature outside the 18-26 C comfort band for 2 consecutive readings.",
+      "field": "temperature",
+      "op": "outside",
+      "value": [18, 26],
+      "consecutive": 2,
+      "message": "Classroom at {value} C (comfort band {threshold})"
+    },
+    {
+      "id": "OVER_CAPACITY",
+      "severity": "warning",
+      "description": "More people counted than the room's Ed-Fi maximumNumberOfSeats.",
+      "field": "headcount",
+      "op": ">",
+      "value_field": "seats",
+      "message": "Headcount {value} exceeds {threshold} seats"
+    }
+  ]
+}

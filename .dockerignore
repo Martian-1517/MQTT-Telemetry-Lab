@@ -1,0 +1,46 @@
+# Keep the Docker build context small and free of secrets.
+.git
+.github
+.gitignore
+.dockerignore
+.venv
+venv
+env
+**/__pycache__
+**/*.py[cod]
+.pytest_cache
+.ruff_cache
+.mypy_cache
+.coverage
+htmlcov
+build
+dist
+*.egg-info
+
+# Runtime artefacts are mounted as volumes, not baked into the image
+output
+data/profiles/*.json
+
+# Not needed inside the runtime image
+tests
+postman
+scripts
+docs
+*.md
+!README.md
+
+# Secrets / certificates
+.env
+.env.*
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+certs
+
+# Editors / OS
+.vscode
+.idea
+.DS_Store
+Thumbs.db

@@ -1,0 +1,28 @@
+{
+  "name": "cold_chain_reefer_failure",
+  "title": "Reefer failure, door opening and a dropped pallet",
+  "description": "Four shipments with 5-minute sensor events. Vaccine logger #0's reefer fails at reading 10 and the temperature rises 0.4 C per reading ('inc') beyond the 2-8 C band; the frozen-seafood container #2 has its door opened for three readings; pallet #3 is dropped once (a single 45 m/s2 shock). Expect TEMPERATURE_EXCURSION_HIGH, DOOR_OPENED and SHOCK_DETECTED exactly once each, on the right shipments, and nothing else.",
+  "domain": "cold_chain",
+  "tags": ["epcis", "per-product-thresholds", "transient-events"],
+  "run": {
+    "devices": 4,
+    "limit": 40,
+    "period": 0.1,
+    "tick": 300,
+    "seed": 2808,
+    "sinks": ["console", "jsonl"],
+    "timeline": [
+      {"at": 10, "field": "temperature", "devices": [0], "set": {"mode": "inc", "step": 0.4}, "note": "compressor failure"},
+      {"at": 25, "field": "light_lux", "devices": [2], "set": 320.0, "note": "door opened"},
+      {"at": 28, "field": "light_lux", "devices": [2], "set": {"$gen": "float", "mode": "walk", "start": 0.5, "step": 0.3, "revert": 0.5, "min": 0, "max": 100000, "precision": 1}, "note": "door closed"},
+      {"at": 15, "field": "acceleration", "devices": [3], "set": 45.0, "note": "pallet dropped"},
+      {"at": 16, "field": "acceleration", "devices": [3], "set": {"$gen": "float", "mode": "walk", "start": 0.4, "step": 0.3, "revert": 0.5, "min": 0, "max": 500, "precision": 2}}
+    ]
+  },
+  "expect": [
+    {"rule_id": "TEMPERATURE_EXCURSION_HIGH", "device_index": 0, "count": 1},
+    {"rule_id": "DOOR_OPENED", "device_index": 2, "count": 1},
+    {"rule_id": "SHOCK_DETECTED", "device_index": 3, "count": 1}
+  ],
+  "exclusive": true
+}

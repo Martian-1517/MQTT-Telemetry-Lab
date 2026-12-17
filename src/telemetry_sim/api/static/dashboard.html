@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MQTT Telemetry Lab - Live Dashboard</title>
+<style>
+  :root { --bg:#0f1420; --panel:#171e2e; --line:#26304a; --text:#dbe3f4; --muted:#8a97b5; --accent:#4fb3ff;
+          --crit:#ff4d5e; --warn:#ffb648; --info:#5b8cff; --ok:#3ccf8e; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 system-ui, -apple-system, Segoe UI, Roboto, sans-serif; background:var(--bg); color:var(--text); }
+  header { display:flex; align-items:center; gap:16px; padding:14px 22px; border-bottom:1px solid var(--line); }
+  header h1 { font-size:18px; margin:0; } header .muted { margin-left:auto; }
+  a { color:var(--accent); }
+  .muted { color:var(--muted); }
+  main { display:grid; grid-template-columns: 360px 1fr; gap:16px; padding:16px 22px; }
+  section { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px; margin-bottom:16px; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin:0 0 10px; }
+  label { display:block; font-size:12px; color:var(--muted); margin-top:8px; }
+  input, select { width:100%; padding:7px 8px; border-radius:6px; border:1px solid var(--line); background:#0d1220; color:var(--text); }
+  .row { display:grid; grid-template-columns: 1fr 1fr; gap:8px; }
+  button { margin-top:10px; padding:8px 12px; border:0; border-radius:6px; background:var(--accent); color:#04111f; font-weight:600; cursor:pointer; }
+  button.secondary { background:#2a3550; color:var(--text); } button.danger { background:var(--crit); color:#fff; }
+  .scenario { border-top:1px solid var(--line); padding:8px 0; } .scenario:first-of-type { border-top:0; }
+  .scenario b { display:block; } .scenario small { color:var(--muted); }
+  .stats { display:grid; grid-template-columns: repeat(6, 1fr); gap:8px; }
+  .stat { background:#0d1220; border:1px solid var(--line); border-radius:8px; padding:8px; text-align:center; }
+  .stat .v { font-size:20px; font-weight:700; } .stat .k { font-size:11px; color:var(--muted); }
+  .bar { height:8px; background:#0d1220; border-radius:6px; overflow:hidden; margin:10px 0; border:1px solid var(--line); }
+  .bar > div { height:100%; width:0; background:linear-gradient(90deg,var(--accent),var(--ok)); transition:width .3s; }
+  table { width:100%; border-collapse:collapse; font:12px/1.4 ui-monospace, SFMono-Regular, Consolas, monospace; }
+  td, th { text-align:left; padding:4px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
+  td.payload { color:var(--muted); word-break:break-all; }
+  .feed { max-height:340px; overflow:auto; }
+  .sev { padding:1px 6px; border-radius:4px; font-weight:700; font-size:11px; }
+  .sev.critical { background:var(--crit); color:#fff; } .sev.warning { background:var(--warn); color:#1a1200; } .sev.info { background:var(--info); color:#fff; }
+  .chaos { color:var(--warn); }
+  .pill { display:inline-block; padding:2px 8px; border-radius:999px; background:#2a3550; font-size:12px; }
+  .pill.completed { background:var(--ok); color:#04111f; } .pill.failed { background:var(--crit); } .pill.running { background:var(--accent); color:#04111f; }
+</style>
+</head>
+<body>
+<header>
+  <h1>MQTT Telemetry Lab</h1><span class="pill" id="health">connecting...</span>
+  <span class="muted"><a href="/docs">API docs</a> &middot; <a href="/api/v1/schemas">schemas</a> &middot; <a href="/api/v1/scenarios">scenarios</a></span>
+</header>
+<main>
+  <div>
+    <section>
+      <h2>Quick run</h2>
+      <label>Domain</label><select id="domain"></select>
+      <div class="row">
+        <div><label>Devices</label><input id="devices" type="number" value="3" min="1"></div>
+        <div><label>Limit (per device)</label><input id="limit" type="number" value="30" min="1"></div>
+      </div>
+      <div class="row">
+        <div><label>Period (s)</label><input id="period" type="number" value="0.5" min="0" step="0.1"></div>
+        <div><label>Seed</label><input id="seed" type="number" placeholder="random"></div>
+      </div>
+      <button id="start">Start run</button>
+    </section>
+    <section>
+      <h2>Scenarios</h2>
+      <div id="scenarios" class="muted">loading...</div>
+    </section>
+    <section>
+      <h2>Recent runs</h2>
+      <div id="runs" class="muted">none yet</div>
+    </section>
+  </div>
+  <div>
+    <section>
+      <h2>Run <span id="run-id" class="muted">-</span> <span id="run-status" class="pill">idle</span></h2>
+      <div class="bar"><div id="progress"></div></div>
+      <div class="stats">
+        <div class="stat"><div class="v" id="s-generated">0</div><div class="k">generated</div></div>
+        <div class="stat"><div class="v" id="s-emitted">0</div><div class="k">delivered</div></div>
+        <div class="stat"><div class="v" id="s-dropped">0</div><div class="k">dropped</div></div>
+        <div class="stat"><div class="v" id="s-duplicated">0</div><div class="k">duplicated</div></div>
+        <div class="stat"><div class="v" id="s-alerts">0</div><div class="k">expected alerts</div></div>
+        <div class="stat"><div class="v" id="s-tput">-</div><div class="k">msg/s</div></div>
+      </div>
+      <div id="scenario-check" class="muted" style="margin-top:10px"></div>
+      <button class="danger" id="stop" style="display:none">Stop run</button>
+    </section>
+    <section>
+      <h2>Expected alerts (oracle)</h2>
+      <div class="feed"><table><thead><tr><th>seq</th><th>device</th><th>severity</th><th>rule</th><th>message</th></tr></thead><tbody id="alerts"></tbody></table></div>
+    </section>
+    <section>
+      <h2>Live payloads <span class="muted">(latest 50)</span></h2>
+      <div class="feed"><table><thead><tr><th>seq</th><th>device</th><th>payload</th></tr></thead><tbody id="feed"></tbody></table></div>
+    </section>
+  </div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let socket = null, currentRun = null;
+
+function cell(text, cls) { const td = document.createElement("td"); td.textContent = text; if (cls) td.className = cls; return td; }
+function prepend(tbody, cells, max) { const tr = document.createElement("tr"); cells.forEach(c => tr.appendChild(c)); tbody.prepend(tr); while (tbody.children.length > max) tbody.lastChild.remove(); }
+
+async function api(path, options) {
+  const res = await fetch(path, options);
+  const body = await res.json();
+  if (!res.ok) throw new Error(body.detail || res.statusText);
+  return body;
+}
+
+function showSummary(run) {
+  $("run-id").textContent = run.run_id;
+  $("run-status").textContent = run.status; $("run-status").className = "pill " + run.status;
+  $("progress").style.width = Math.round((run.progress || 0) * 100) + "%";
+  const s = run.stats || {};
+  for (const k of ["generated", "emitted", "dropped", "duplicated", "alerts"]) $("s-" + k).textContent = s[k] ?? 0;
+  $("s-tput").textContent = run.throughput_per_s ?? "-";
+  $("stop").style.display = run.status === "running" ? "inline-block" : "none";
+  const chk = run.scenario_check;
+  $("scenario-check").textContent = chk ? `Scenario ${chk.scenario}: ${chk.passed ? "PASSED" : "FAILED"} - ` +
+    chk.expectations.map(e => `${e.rule_id} observed ${e.observed}${e.ok ? "" : " (!)"}`).join(", ") : "";
+}
+
+function watch(runId) {
+  if (socket) socket.close();
+  currentRun = runId; $("alerts").innerHTML = ""; $("feed").innerHTML = "";
+  const proto = location.protocol === "https:" ? "wss" : "ws";
+  socket = new WebSocket(`${proto}://${location.host}/api/v1/runs/${runId}/stream`);
+  let generated = 0;
+  socket.onmessage = (event) => {
+    const msg = JSON.parse(event.data);
+    if (msg.type === "hello" || msg.type === "end") { showSummary(msg.run); if (msg.type === "end") refreshRuns(); return; }
+    if (msg.type === "alert") {
+      const a = msg.alert; const sev = document.createElement("td");
+      const span = document.createElement("span"); span.className = "sev " + a.severity; span.textContent = a.severity; sev.appendChild(span);
+      prepend($("alerts"), [cell(a.seq), cell(a.device_id), sev, cell(a.rule_id), cell(a.message)], 200);
+      $("s-alerts").textContent = Number($("s-alerts").textContent) + 1;
+    } else if (msg.type === "payload") {
+      generated++; $("s-emitted").textContent = generated;
+      const text = JSON.stringify(msg.payload).slice(0, 260) + (msg.chaos.length ? "  [" + msg.chaos.join(", ") + "]" : "");
+      prepend($("feed"), [cell(msg.seq), cell(msg.device_id), cell(text, msg.chaos.length ? "payload chaos" : "payload")], 50);
+    }
+  };
+  const poll = setInterval(async () => {
+    if (currentRun !== runId) return clearInterval(poll);
+    try { const run = await api(`/api/v1/runs/${runId}`); showSummary(run); if (run.status !== "running") clearInterval(poll); } catch (e) { clearInterval(poll); }
+  }, 1000);
+}
+
+async function refreshRuns() {
+  const data = await api("/api/v1/runs");
+  const box = $("runs"); box.innerHTML = "";
+  if (!data.runs.length) { box.textContent = "none yet"; return; }
+  for (const run of data.runs.slice(0, 8)) {
+    const div = document.createElement("div"); div.className = "scenario";
+    const b = document.createElement("b"); b.textContent = run.run_id; div.appendChild(b);
+    const small = document.createElement("small"); small.textContent = `${run.status} - ${run.alerts} alerts`; div.appendChild(small);
+    div.style.cursor = "pointer"; div.onclick = () => watch(run.run_id); box.appendChild(div);
+  }
+}
+
+async function init() {
+  try { const h = await api("/health"); $("health").textContent = `v${h.version} - ${h.schemas} schemas`; $("health").className = "pill completed"; }
+  catch (e) { $("health").textContent = "offline"; $("health").className = "pill failed"; }
+  const schemas = await api("/api/v1/schemas");
+  for (const s of schemas.schemas) { const o = document.createElement("option"); o.value = s.domain; o.textContent = `${s.domain} - ${s.title}`; $("domain").appendChild(o); }
+  const scenarios = await api("/api/v1/scenarios");
+  const box = $("scenarios"); box.innerHTML = "";
+  for (const sc of scenarios.scenarios) {
+    const div = document.createElement("div"); div.className = "scenario";
+    const b = document.createElement("b"); b.textContent = sc.title; div.appendChild(b);
+    const small = document.createElement("small"); small.textContent = `${sc.name} (${sc.domain})`; div.appendChild(small);
+    const btn = document.createElement("button"); btn.className = "secondary"; btn.textContent = "Run";
+    btn.onclick = async () => { const run = await api(`/api/v1/scenarios/${sc.name}/run`, { method: "POST" }); watch(run.run_id); refreshRuns(); };
+    div.appendChild(btn); box.appendChild(div);
+  }
+  const params = new URLSearchParams(location.search); if (params.get("run")) watch(params.get("run"));
+  refreshRuns();
+}
+
+$("start").onclick = async () => {
+  const body = { domain: $("domain").value, devices: +$("devices").value, limit: +$("limit").value, period: +$("period").value, sinks: ["console", "csv"] };
+  if ($("seed").value) body.seed = +$("seed").value;
+  try { const run = await api("/api/v1/runs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); watch(run.run_id); refreshRuns(); }
+  catch (e) { alert(e.message); }
+};
+$("stop").onclick = async () => { if (currentRun) showSummary(await api(`/api/v1/runs/${currentRun}/stop`, { method: "POST" })); };
+init();
+</script>
+</body>
+</html>

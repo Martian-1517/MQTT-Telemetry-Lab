@@ -1,0 +1,68 @@
+{
+  "domain": "cold_chain",
+  "version": "1.0.0",
+  "title": "Cold-Chain Shipment Sensors (GS1 EPCIS 2.0 sensor events)",
+  "industry": "Logistics / Pharma & food cold chain",
+  "description": "Temperature data loggers travelling with pallets and reefer containers, emitting GS1 EPCIS 2.0 ObjectEvents (JSON-LD) with a sensorElementList: temperature, relative humidity, illuminance (door-open detection) and acceleration (shock). Each shipment profile carries its own allowed temperature band (2-8 C pharma, -25 to -15 C frozen, 0-4 C fresh), so the same rules work for every product. The logger battery drains ('dec') every reading.",
+  "standards": [
+    {"name": "GS1 EPCIS 2.0 / CBV 2.0 (sensor data, JSON-LD)", "url": "https://ref.gs1.org/standards/epcis/"},
+    {
+      "name": "GS1 EPCIS 2.0 sensor data example",
+      "url": "https://ref.gs1.org/docs/epcis/2.0.0/examples/sensor_data_example1.jsonld",
+      "notes": "sensorElementList / sensorMetadata / sensorReport with type, value and UN/CEFACT Rec 20 uom (CEL, P1, LUX, MSK)."
+    },
+    {"name": "UN/CEFACT Recommendation 20 - units of measure codes", "url": "https://unece.org/trade/uncefact/cl-recommendations"},
+    {"name": "WHO Good Distribution Practices / 2-8 C vaccine cold chain", "url": "https://www.who.int/teams/immunization-vaccines-and-biologicals/essential-programme-on-immunization/supply-chain"}
+  ],
+  "locale": "en_US",
+  "device_id": "{logger_id}",
+  "topic": "dt/telemetry-lab/cold-chain/{device_id}/sensor-event",
+  "default_tick": 300.0,
+  "message_id_field": "eventID",
+  "timestamp_field": "eventTime",
+  "profiles": [
+    {"logger_id": "TLOG-0001", "giai": "urn:epc:id:giai:4000001.0001", "sscc": "urn:epc:id:sscc:4012345.0000000001", "read_point": "urn:epc:id:sgln:4012345.00001.0", "product": "Vaccines (2-8 C)", "route": "Pune -> Mumbai", "setpoint": 5.0, "temp_min": 2.0, "temp_max": 8.0},
+    {"logger_id": "TLOG-0002", "giai": "urn:epc:id:giai:4000001.0002", "sscc": "urn:epc:id:sscc:4012345.0000000002", "read_point": "urn:epc:id:sgln:4012345.00002.0", "product": "Insulin pens (2-8 C)", "route": "Frankfurt -> Warsaw", "setpoint": 4.5, "temp_min": 2.0, "temp_max": 8.0},
+    {"logger_id": "TLOG-0003", "giai": "urn:epc:id:giai:4000001.0003", "sscc": "urn:epc:id:sscc:4012345.0000000003", "read_point": "urn:epc:id:sgln:4012345.00003.0", "product": "Frozen seafood (-25 to -15 C)", "route": "Kochi -> Dubai", "setpoint": -20.0, "temp_min": -25.0, "temp_max": -15.0},
+    {"logger_id": "TLOG-0004", "giai": "urn:epc:id:giai:4000001.0004", "sscc": "urn:epc:id:sscc:4012345.0000000004", "read_point": "urn:epc:id:sgln:4012345.00004.0", "product": "Fresh produce (0-4 C)", "route": "Valencia -> London", "setpoint": 2.0, "temp_min": 0.0, "temp_max": 4.0},
+    {"logger_id": "TLOG-0005", "giai": "urn:epc:id:giai:4000001.0005", "sscc": "urn:epc:id:sscc:4012345.0000000005", "read_point": "urn:epc:id:sgln:4012345.00005.0", "product": "Ice cream (-25 to -18 C)", "route": "Chicago -> Columbus IN", "setpoint": -22.0, "temp_min": -25.0, "temp_max": -18.0}
+  ],
+  "payload": {
+    "@context": [
+      "https://ref.gs1.org/standards/epcis/epcis-context.jsonld",
+      {"telemetryLab": "https://github.com/Martian-1517/MQTT-Telemetry-Lab/ns#"}
+    ],
+    "type": "ObjectEvent",
+    "eventID": {"$gen": "uuid", "prefix": "urn:uuid:"},
+    "eventTime": {"$gen": "timestamp", "format": "iso_ms"},
+    "eventTimeZoneOffset": "+00:00",
+    "epcList": ["$profile.sscc"],
+    "action": "OBSERVE",
+    "bizStep": "transporting",
+    "disposition": "in_transit",
+    "readPoint": {"id": "$profile.read_point"},
+    "sensorElementList": [
+      {
+        "sensorMetadata": {
+          "time": {"$gen": "timestamp", "format": "iso_ms"},
+          "deviceID": "$profile.giai"
+        },
+        "sensorReport": [
+          {"type": "Temperature", "value": {"$gen": "float", "mode": "walk", "as": "temperature", "start": "$profile.setpoint", "step": 0.15, "revert": 0.2, "min": -80, "max": 60, "precision": 2, "unit": "CEL"}, "uom": "CEL"},
+          {"type": "RelativeHumidity", "value": {"$gen": "float", "mode": "walk", "as": "humidity", "start": [55, 70], "step": 0.8, "revert": 0.1, "min": 0, "max": 100, "precision": 1, "unit": "P1"}, "uom": "P1"},
+          {"type": "Illuminance", "value": {"$gen": "float", "mode": "walk", "as": "light_lux", "start": 0.5, "step": 0.3, "revert": 0.5, "min": 0, "max": 100000, "precision": 1, "unit": "LUX"}, "uom": "LUX"},
+          {"type": "Acceleration", "value": {"$gen": "float", "mode": "walk", "as": "acceleration", "start": 0.4, "step": 0.3, "revert": 0.5, "min": 0, "max": 500, "precision": 2, "unit": "MSK"}, "uom": "MSK"}
+        ]
+      }
+    ],
+    "telemetryLab:shipment": {"product": "$profile.product", "route": "$profile.route"},
+    "telemetryLab:batteryPercent": {"$gen": "float", "mode": "dec", "as": "battery", "start": [70, 100], "step": [0.01, 0.05], "min": 0, "max": 100, "precision": 1, "unit": "percent"}
+  },
+  "alerts": [
+    {"id": "TEMPERATURE_EXCURSION_HIGH", "severity": "critical", "description": "Product temperature above its allowed band for 2 consecutive readings.", "field": "temperature", "op": ">", "value": "$profile.temp_max", "consecutive": 2, "message": "Temperature {value} C > {threshold} C"},
+    {"id": "TEMPERATURE_EXCURSION_LOW", "severity": "critical", "description": "Product temperature below its allowed band (freeze damage) for 2 consecutive readings.", "field": "temperature", "op": "<", "value": "$profile.temp_min", "consecutive": 2, "message": "Temperature {value} C < {threshold} C"},
+    {"id": "DOOR_OPENED", "severity": "warning", "description": "Light detected inside the container (> 50 lux) - door opened in transit.", "field": "light_lux", "op": ">", "value": 50, "message": "Illuminance {value} lux - door open"},
+    {"id": "SHOCK_DETECTED", "severity": "warning", "description": "Acceleration above 30 m/s2 (~3 g) - drop or impact.", "field": "acceleration", "op": ">", "value": 30, "message": "Shock {value} m/s2"},
+    {"id": "LOGGER_LOW_BATTERY", "severity": "warning", "description": "Data logger battery at or below 15 %.", "field": "battery", "op": "<=", "value": 15, "message": "Logger battery {value} %"}
+  ]
+}

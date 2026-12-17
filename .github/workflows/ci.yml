@@ -1,0 +1,80 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Lint & test (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+
+      - name: Start Mosquitto (enables the MQTT sink integration test)
+        run: docker run -d --name mosquitto -p 1883:1883 eclipse-mosquitto:2 mosquitto -c /mosquitto-no-auth.conf
+
+      - name: Install
+        run: pip install -e ".[dev,mqtt]"
+
+      - name: Lint
+        run: |
+          ruff check .
+          ruff format --check .
+
+      - name: Unit, integration and bundled-data tests
+        env:
+          MQTT_TEST_HOST: localhost
+        run: pytest
+
+      - name: Self-test every scenario through the CLI
+        run: telemetry-sim scenario --all
+
+  docker:
+    name: Docker stack + Postman collection
+    runs-on: ubuntu-latest
+    needs: test
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and start simulator + Mosquitto + demo consumer
+        run: |
+          export APP_UID=$(id -u)
+          docker compose --profile mqtt --profile demo up -d --build --wait
+
+      - name: Health check
+        run: curl -fsS http://localhost:8000/health
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Run the Postman collection with Newman (offline folders)
+        run: >
+          npx -y newman@6 run postman/MQTT-Telemetry-Lab.postman_collection.json
+          -e postman/docker.postman_environment.json
+          --folder "0. System" --folder "1. Explore schemas" --folder "2. Generate data"
+          --folder "3. Monitor a run" --folder "4. Verify alerts" --folder "5. Scenarios"
+          --folder "6. Demo - test an application end-to-end" --folder "8. Bring your own schema"
+
+      - name: Container logs
+        if: always()
+        run: docker compose --profile mqtt --profile demo logs --no-color --tail=80
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose --profile mqtt --profile demo down

@@ -1,0 +1,112 @@
+{
+  "domain": "bank",
+  "version": "1.0.0",
+  "title": "Account Transactions (Open Banking UK v3.1 OBTransaction6)",
+  "industry": "Banking / FinTech",
+  "description": "A stream of account transactions shaped exactly like the Open Banking UK Read/Write API v3.1 'Transaction' resource (OBReadTransaction6/Data/Transaction): amounts as ISO 4217 strings, CreditDebitIndicator, Booked/Pending status, ISO 18245 merchant category codes and a running balance. Each simulated device is a bank account; the balance is derived from every credit and debit so it always reconciles. Ideal for testing fraud, AML and overdraft alerting.",
+  "standards": [
+    {
+      "name": "Open Banking UK Read/Write API v3.1.10 - Transactions (OBReadTransaction6)",
+      "url": "https://openbankinguk.github.io/read-write-api-site3/v3.1.10/resources-and-data-models/aisp/Transactions.html",
+      "notes": "Amount.Amount is a string matching ^\\d{1,13}$|^\\d{1,13}\\.\\d{1,5}$ - the alert engine compares it numerically."
+    },
+    {"name": "ISO 18245 merchant category codes (MCC)", "url": "https://en.wikipedia.org/wiki/Merchant_category_code"},
+    {"name": "ISO 4217 currency codes", "url": "https://www.iso.org/iso-4217-currency-codes.html"},
+    {"name": "ISO 20022 (origin of the Open Banking data dictionary)", "url": "https://www.iso20022.org/"}
+  ],
+  "locale": "en_GB",
+  "device_id": "{account_id}",
+  "topic": "dt/telemetry-lab/bank/{device_id}/transactions",
+  "default_tick": 30.0,
+  "message_id_field": "TransactionId",
+  "timestamp_field": "BookingDateTime",
+  "notes": [
+    "MCC 7995 = betting/casino gambling, 6051 = quasi-cash (incl. crypto) - used by the HIGH_RISK_MERCHANT rule.",
+    "Each payload is one Transaction object (the API wraps lists of them in Data.Transaction)."
+  ],
+  "profiles": [
+    {"account_id": "22289", "nickname": "Everyday current account", "opening_balance": 2450.00},
+    {"account_id": "31820", "nickname": "Joint household account", "opening_balance": 5120.75},
+    {"account_id": "47115", "nickname": "Student account", "opening_balance": 310.40},
+    {"account_id": "50362", "nickname": "Small business account", "opening_balance": 18760.00},
+    {"account_id": "61947", "nickname": "Travel card account", "opening_balance": 980.10},
+    {"account_id": "73208", "nickname": "Freelancer account", "opening_balance": 4225.55}
+  ],
+  "variables": {
+    "cdi": {"$gen": "choice", "values": ["Debit", "Credit"], "weights": [0.85, 0.15]},
+    "amount": {"$gen": "float", "mode": "random", "min": 1.5, "max": 180, "precision": 2},
+    "balance": {"$gen": "expr", "expr": "(prev.balance if seq > 1 else profile['opening_balance']) + (amount if cdi == 'Credit' else -amount)", "precision": 2}
+  },
+  "payload": {
+    "AccountId": {"$gen": "device_id"},
+    "TransactionId": {"$gen": "uuid"},
+    "TransactionReference": {"$gen": "template", "value": "REF{seq:08d}"},
+    "Amount": {
+      "Amount": {"$gen": "expr", "as": "amount_value", "expr": "amount", "precision": 2, "as_string": true},
+      "Currency": {"$gen": "choice", "as": "currency", "values": ["GBP", "EUR", "USD"], "weights": [0.94, 0.04, 0.02]}
+    },
+    "CreditDebitIndicator": {"$gen": "expr", "as": "indicator", "expr": "cdi"},
+    "Status": {"$gen": "choice", "as": "status", "values": ["Booked", "Pending"], "weights": [0.9, 0.1]},
+    "TransactionMutability": {"$gen": "expr", "expr": "'Mutable' if status == 'Pending' else 'Immutable'"},
+    "BookingDateTime": {"$gen": "timestamp"},
+    "ValueDateTime": {"$gen": "timestamp", "offset_s": [0, 180]},
+    "TransactionInformation": {"$gen": "expr", "expr": "pick('Card payment', 'Contactless payment', 'Online purchase', 'Direct debit') if cdi == 'Debit' else pick('Salary', 'Faster Payment received', 'Refund')"},
+    "ProprietaryBankTransactionCode": {
+      "Code": {"$gen": "expr", "expr": "'CardPayment' if cdi == 'Debit' else 'Transfer'"},
+      "Issuer": "TelemetryLabBank"
+    },
+    "MerchantDetails": {
+      "MerchantName": {"$gen": "faker", "method": "company"},
+      "MerchantCategoryCode": {"$gen": "choice", "as": "mcc", "values": ["5411", "5812", "5814", "5541", "4111", "5732", "5912", "5311", "4900", "5999", "7995", "6051"], "weights": [18, 12, 10, 10, 9, 6, 6, 6, 8, 12, 1.5, 1.5]}
+    },
+    "Balance": {
+      "Amount": {
+        "Amount": {"$gen": "expr", "as": "balance_amount", "expr": "abs(balance)", "precision": 2, "as_string": true},
+        "Currency": "GBP"
+      },
+      "CreditDebitIndicator": {"$gen": "expr", "as": "balance_indicator", "expr": "'Credit' if balance >= 0 else 'Debit'"},
+      "Type": "InterimBooked"
+    }
+  },
+  "alerts": [
+    {
+      "id": "HIGH_VALUE_TRANSACTION",
+      "severity": "warning",
+      "description": "Single transaction of 5,000 or more (large-value / AML review threshold).",
+      "field": "amount_value",
+      "op": ">=",
+      "value": 5000,
+      "trigger": "level",
+      "message": "Transaction of {value} >= {threshold}"
+    },
+    {
+      "id": "HIGH_RISK_MERCHANT",
+      "severity": "warning",
+      "description": "Payment to a high-risk merchant category: 7995 gambling or 6051 quasi-cash / crypto.",
+      "field": "mcc",
+      "op": "in",
+      "value": ["7995", "6051"],
+      "trigger": "level",
+      "message": "High-risk MCC {value}"
+    },
+    {
+      "id": "ACCOUNT_OVERDRAWN",
+      "severity": "warning",
+      "description": "Running balance went below zero (raised once per overdraft episode).",
+      "field": "balance_indicator",
+      "op": "==",
+      "value": "Debit",
+      "message": "Account overdrawn"
+    },
+    {
+      "id": "FOREIGN_CURRENCY",
+      "severity": "info",
+      "description": "Transaction not in the account currency (GBP).",
+      "field": "currency",
+      "op": "!=",
+      "value": "GBP",
+      "trigger": "level",
+      "message": "Foreign-currency transaction in {value}"
+    }
+  ]
+}

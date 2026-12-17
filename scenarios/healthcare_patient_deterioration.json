@@ -1,0 +1,30 @@
+{
+  "name": "healthcare_patient_deterioration",
+  "title": "Post-operative patient deterioration (NEWS2 red flags)",
+  "description": "Six monitored patients are stable. From minute 20, post-op patient #3 deteriorates in a sepsis-like pattern: heart rate, respiratory rate and temperature climb ('inc') while SpO2 and systolic pressure fall ('dec'). A correct early-warning application raises TACHYCARDIA, TACHYPNOEA, HYPERTHERMIA, HYPOXAEMIA and HYPOTENSION exactly once each for that patient - and nothing for anyone else.",
+  "domain": "healthcare",
+  "tags": ["fhir", "news2", "multi-signal"],
+  "run": {
+    "devices": 6,
+    "limit": 60,
+    "period": 0.1,
+    "tick": 60,
+    "seed": 2017,
+    "sinks": ["console", "jsonl"],
+    "timeline": [
+      {"at": 20, "field": "heart_rate", "devices": [3], "set": {"mode": "inc", "step": 2}},
+      {"at": 20, "field": "resp_rate", "devices": [3], "set": {"mode": "inc", "step": 0.5}},
+      {"at": 20, "field": "body_temp", "devices": [3], "set": {"mode": "inc", "step": 0.08}},
+      {"at": 20, "field": "spo2", "devices": [3], "set": {"mode": "dec", "step": 0.25}},
+      {"at": 20, "field": "systolic", "devices": [3], "set": {"mode": "dec", "step": 1.5}}
+    ]
+  },
+  "expect": [
+    {"rule_id": "TACHYCARDIA", "device_index": 3, "count": 1},
+    {"rule_id": "TACHYPNOEA", "device_index": 3, "count": 1},
+    {"rule_id": "HYPERTHERMIA", "device_index": 3, "count": 1},
+    {"rule_id": "HYPOXAEMIA", "device_index": 3, "count": 1},
+    {"rule_id": "HYPOTENSION", "device_index": 3, "count": 1}
+  ],
+  "exclusive": true
+}

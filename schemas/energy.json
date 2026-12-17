@@ -1,0 +1,65 @@
+{
+  "domain": "energy",
+  "version": "1.0.0",
+  "title": "Smart Electricity Meter (IEC 62056 DLMS/COSEM OBIS codes)",
+  "industry": "Energy / Utilities",
+  "description": "Advanced metering infrastructure (AMI) smart meters reporting interval readings identified by IEC 62056-6-1 OBIS codes: instantaneous active power, cumulative import/export energy registers, voltage, current, power factor and frequency. Demand follows a daily sine curve, the energy registers integrate power over time, and per-meter voltage/frequency limits come from EN 50160 (230 V / 50 Hz) or ANSI C84.1 (120 V / 60 Hz). Readings default to 15-minute intervals.",
+  "standards": [
+    {
+      "name": "IEC 62056-6-1 OBIS object identification system (DLMS/COSEM)",
+      "url": "https://www.dlms.com/",
+      "notes": "1-0:1.7.0 active power import, 1-0:1.8.0 / 2.8.0 energy import/export totals, 1-0:32.7.0 voltage L1, 1-0:31.7.0 current L1, 1-0:13.7.0 power factor, 1-0:14.7.0 frequency."
+    },
+    {"name": "OBIS code reference", "url": "https://meteroptic.com/en/obis-codes.html"},
+    {
+      "name": "EN 50160:2023 - voltage characteristics of electricity supplied by public distribution networks",
+      "url": "https://www.evs.ee/en/evs-en-50160-2023",
+      "notes": "230 V +/- 10 % (207-253 V), 50 Hz +/- 1 % (49.5-50.5 Hz)."
+    },
+    {"name": "ANSI/NEMA C84.1-2020 - electric power systems and equipment voltage ratings, 60 Hz (Range A 114-126 V)", "url": "https://webstore.ansi.org/standards/nema/ansic842020"}
+  ],
+  "locale": "en_US",
+  "device_id": "{meter_id}",
+  "topic": "dt/telemetry-lab/energy/{device_id}/interval",
+  "default_tick": 900.0,
+  "message_id_field": "readingId",
+  "timestamp_field": "timestamp",
+  "profiles": [
+    {"meter_id": "MTR-IN-PUN-000184", "region": "Pune, IN", "nominal_v": 230.0, "nominal_hz": 50.0, "overvoltage_v": 253.0, "undervoltage_v": 207.0, "f_min": 49.5, "f_max": 50.5, "base_kw": 1.4, "swing_kw": 0.9, "solar_peak_kw": 0.0, "max_demand_kw": 6.0, "start_kwh": 18234.112, "start_export_kwh": 0.0},
+    {"meter_id": "MTR-UK-LON-002915", "region": "London, UK", "nominal_v": 230.0, "nominal_hz": 50.0, "overvoltage_v": 253.0, "undervoltage_v": 207.0, "f_min": 49.5, "f_max": 50.5, "base_kw": 0.9, "swing_kw": 0.6, "solar_peak_kw": 2.8, "max_demand_kw": 5.0, "start_kwh": 9120.556, "start_export_kwh": 1402.31},
+    {"meter_id": "MTR-DE-BER-004410", "region": "Berlin, DE", "nominal_v": 230.0, "nominal_hz": 50.0, "overvoltage_v": 253.0, "undervoltage_v": 207.0, "f_min": 49.5, "f_max": 50.5, "base_kw": 1.1, "swing_kw": 0.7, "solar_peak_kw": 4.5, "max_demand_kw": 6.5, "start_kwh": 22871.004, "start_export_kwh": 6120.77},
+    {"meter_id": "MTR-US-COL-007731", "region": "Columbus IN, US", "nominal_v": 120.0, "nominal_hz": 60.0, "overvoltage_v": 126.0, "undervoltage_v": 114.0, "f_min": 59.5, "f_max": 60.5, "base_kw": 2.2, "swing_kw": 1.5, "solar_peak_kw": 0.0, "max_demand_kw": 9.0, "start_kwh": 41890.230, "start_export_kwh": 0.0},
+    {"meter_id": "MTR-US-HOU-008016", "region": "Houston, US", "nominal_v": 120.0, "nominal_hz": 60.0, "overvoltage_v": 126.0, "undervoltage_v": 114.0, "f_min": 59.5, "f_max": 60.5, "base_kw": 3.1, "swing_kw": 2.0, "solar_peak_kw": 6.0, "max_demand_kw": 11.0, "start_kwh": 60212.875, "start_export_kwh": 8875.12},
+    {"meter_id": "MTR-IN-BLR-000932", "region": "Bengaluru, IN", "nominal_v": 230.0, "nominal_hz": 50.0, "overvoltage_v": 253.0, "undervoltage_v": 207.0, "f_min": 49.5, "f_max": 50.5, "base_kw": 1.6, "swing_kw": 1.0, "solar_peak_kw": 3.2, "max_demand_kw": 6.5, "start_kwh": 15540.640, "start_export_kwh": 2210.08}
+  ],
+  "variables": {
+    "solar_kw": {"$gen": "float", "mode": "sine", "start": 0.0, "amplitude": "$profile.solar_peak_kw", "period_s": 86400, "phase": 0, "min": -100, "max": 100}
+  },
+  "payload": {
+    "readingId": {"$gen": "uuid"},
+    "meterId": {"$gen": "device_id"},
+    "timestamp": {"$gen": "timestamp"},
+    "intervalSeconds": {"$gen": "expr", "expr": "dt", "cast": "int"},
+    "readings": [
+      {"obis": "1-0:1.7.0", "name": "activePowerImport", "value": {"$gen": "float", "mode": "sine", "as": "power_kw", "start": "$profile.base_kw", "amplitude": "$profile.swing_kw", "period_s": 86400, "phase": -90, "noise": 0.15, "min": 0, "max": 30, "precision": 3, "unit": "kW"}, "unit": "kW"},
+      {"obis": "1-0:1.8.0", "name": "activeEnergyImportTotal", "value": {"$gen": "expr", "as": "energy_import_kwh", "start": "$profile.start_kwh", "expr": "prev.energy_import_kwh + power_kw * dt / 3600", "precision": 3, "unit": "kWh"}, "unit": "kWh"},
+      {"obis": "1-0:2.8.0", "name": "activeEnergyExportTotal", "value": {"$gen": "expr", "as": "energy_export_kwh", "start": "$profile.start_export_kwh", "expr": "prev.energy_export_kwh + max(0, solar_kw) * dt / 3600", "precision": 3, "unit": "kWh"}, "unit": "kWh"},
+      {"obis": "1-0:32.7.0", "name": "voltageL1", "value": {"$gen": "float", "mode": "walk", "as": "voltage", "start": "$profile.nominal_v", "step": 1.2, "revert": 0.2, "min": 0, "max": 300, "precision": 1, "unit": "V"}, "unit": "V"},
+      {"obis": "1-0:13.7.0", "name": "powerFactor", "value": {"$gen": "float", "mode": "walk", "as": "power_factor", "start": [0.94, 0.99], "step": 0.01, "revert": 0.15, "min": 0.3, "max": 1.0, "precision": 3}, "unit": ""},
+      {"obis": "1-0:31.7.0", "name": "currentL1", "value": {"$gen": "expr", "as": "current_a", "expr": "power_kw * 1000 / (voltage * power_factor) if voltage > 0 else 0.0", "precision": 2, "unit": "A"}, "unit": "A"},
+      {"obis": "1-0:14.7.0", "name": "frequency", "value": {"$gen": "float", "mode": "walk", "as": "frequency", "start": "$profile.nominal_hz", "step": 0.02, "revert": 0.3, "min": 40, "max": 70, "precision": 3, "unit": "Hz"}, "unit": "Hz"}
+    ],
+    "status": {
+      "relayConnected": true,
+      "tamperDetected": {"$gen": "bool", "as": "tamper", "mode": "stale", "start": false}
+    }
+  },
+  "alerts": [
+    {"id": "OVERVOLTAGE", "severity": "critical", "description": "Voltage above the network limit (EN 50160: 253 V, ANSI C84.1: 126 V).", "field": "voltage", "op": ">", "value": "$profile.overvoltage_v", "message": "Voltage {value} V > {threshold} V"},
+    {"id": "UNDERVOLTAGE", "severity": "critical", "description": "Voltage below the network limit (EN 50160: 207 V, ANSI C84.1: 114 V).", "field": "voltage", "op": "<", "value": "$profile.undervoltage_v", "message": "Voltage {value} V < {threshold} V"},
+    {"id": "FREQUENCY_DEVIATION", "severity": "warning", "description": "Grid frequency outside +/- 1 % of nominal.", "field": "frequency", "op": "outside", "value": ["$profile.f_min", "$profile.f_max"], "message": "Frequency {value} Hz outside {threshold}"},
+    {"id": "LOW_POWER_FACTOR", "severity": "warning", "description": "Power factor below 0.85 for 4 consecutive intervals.", "field": "power_factor", "op": "<", "value": 0.85, "consecutive": 4, "message": "Power factor {value} < {threshold}"},
+    {"id": "HIGH_DEMAND", "severity": "warning", "description": "Active power import above the contracted maximum demand for 2 intervals.", "field": "power_kw", "op": ">", "value": "$profile.max_demand_kw", "consecutive": 2, "message": "Demand {value} kW > {threshold} kW"},
+    {"id": "METER_TAMPER", "severity": "critical", "description": "Meter reports a tamper event (cover opened / magnetic interference).", "field": "tamper", "op": "==", "value": true, "message": "Tamper detected"}
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "domain": "greenhouse",
+  "version": "1.0.0",
+  "title": "Smart Greenhouse (custom schema example)",
+  "industry": "Agriculture",
+  "description": "Example of a user-defined schema: register it at runtime with POST /api/v1/schemas (or drop it into schemas/custom/). Soil moisture drains ('dec') until irrigation refills it ('reset'), air temperature follows a daily sine curve, CO2 wanders.",
+  "standards": [{"name": "Custom / in-house", "notes": "Replace with the standard your organisation uses."}],
+  "device_id": "GH-{index:03d}",
+  "topic": "dt/telemetry-lab/greenhouse/{device_id}/telemetry",
+  "default_tick": 300,
+  "message_id_field": "messageId",
+  "payload": {
+    "messageId": {"$gen": "uuid"},
+    "deviceId": {"$gen": "device_id"},
+    "ts": {"$gen": "timestamp"},
+    "soilMoisturePct": {"$gen": "float", "mode": "dec", "as": "soil_moisture", "start": [55, 70], "step": [0.3, 0.8], "min": 20, "max": 100, "on_limit": "reset", "precision": 1, "unit": "%"},
+    "airTempC": {"$gen": "float", "mode": "sine", "as": "air_temp", "start": 24, "amplitude": 6, "period_s": 86400, "noise": 0.3, "precision": 1, "unit": "Cel"},
+    "co2Ppm": {"$gen": "int", "mode": "walk", "as": "co2", "start": 800, "step": 25, "revert": 0.1, "min": 300, "max": 2000, "unit": "ppm"},
+    "irrigationOn": {"$gen": "expr", "expr": "soil_moisture < 30"}
+  },
+  "alerts": [
+    {"id": "SOIL_TOO_DRY", "severity": "warning", "description": "Soil moisture below 25 %.", "field": "soil_moisture", "op": "<", "value": 25, "message": "Soil moisture {value} %"},
+    {"id": "HEAT_STRESS", "severity": "critical", "description": "Air above 35 C for 2 readings.", "field": "air_temp", "op": ">", "value": 35, "consecutive": 2, "message": "Air temperature {value} C"}
+  ]
+}

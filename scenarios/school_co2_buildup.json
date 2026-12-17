@@ -1,0 +1,27 @@
+{
+  "name": "school_co2_buildup",
+  "title": "Poorly ventilated classrooms during a 70-minute lesson",
+  "description": "Three classrooms with closed windows: CO2 climbs 12-20 ppm per minute ('inc') as students breathe. Every room must raise CO2_ELEVATED once (>= 1000 ppm) and later CO2_CRITICAL once (>= 1500 ppm). At minute 40 a second class joins room GBMS-ROOM-12 (headcount 41 for 30 seats), so OVER_CAPACITY must fire once for that room.",
+  "domain": "school",
+  "tags": ["indoor-air-quality", "inc", "value-field-rule"],
+  "run": {
+    "devices": 3,
+    "limit": 70,
+    "period": 0.1,
+    "tick": 60,
+    "seed": 314,
+    "sinks": ["console", "csv"],
+    "overrides": {
+      "co2": {"step": [12, 20]}
+    },
+    "timeline": [
+      {"at": 40, "field": "headcount", "devices": [2], "set": 41, "note": "two classes merged into one room"}
+    ]
+  },
+  "expect": [
+    {"rule_id": "CO2_ELEVATED", "count": 3},
+    {"rule_id": "CO2_CRITICAL", "count": 3},
+    {"rule_id": "OVER_CAPACITY", "device_index": 2, "count": 1}
+  ],
+  "exclusive": true
+}

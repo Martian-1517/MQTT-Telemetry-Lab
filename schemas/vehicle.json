@@ -1,0 +1,141 @@
+{
+  "domain": "vehicle",
+  "version": "1.0.0",
+  "title": "Connected Vehicle Telemetry (COVESA VSS + OBD-II)",
+  "industry": "Automotive / Fleet",
+  "description": "Passenger or fleet vehicles streaming signals named exactly after the COVESA Vehicle Signal Specification tree (the signal catalogue used by AWS IoT FleetWise) plus OBD-II style diagnostic trouble codes. Speed drives the odometer, GPS position and engine RPM; fuel drains ('dec') every payload; coolant temperature wanders around normal operating temperature.",
+  "standards": [
+    {
+      "name": "COVESA Vehicle Signal Specification (VSS)",
+      "url": "https://covesa.github.io/vehicle_signal_specification/",
+      "notes": "Signal paths such as Vehicle.Speed, Vehicle.TraveledDistance, Vehicle.Powertrain.CombustionEngine.EngineCoolant.Temperature, Vehicle.Powertrain.FuelSystem.RelativeLevel, Vehicle.LowVoltageBattery.CurrentVoltage."
+    },
+    {
+      "name": "SAE J1979 / ISO 15031 OBD-II diagnostic trouble codes",
+      "url": "https://en.wikipedia.org/wiki/OBD-II_PIDs",
+      "notes": "Vehicle.OBD.DTCList carries codes such as P0217 (engine over-temperature)."
+    },
+    {
+      "name": "AWS IoT FleetWise signal catalogs (VSS based)",
+      "url": "https://docs.aws.amazon.com/iot-fleetwise/latest/developerguide/signal-catalogs.html"
+    }
+  ],
+  "locale": "en_US",
+  "device_id": {"$gen": "faker", "method": "vin"},
+  "topic": "dt/telemetry-lab/vehicle/{device_id}/telemetry",
+  "default_tick": 1.0,
+  "message_id_field": "messageId",
+  "timestamp_field": "timestamp",
+  "profiles": [
+    {"brand": "Ford", "model": "F-150", "year": 2024, "lat": 39.2014, "lon": -85.9214, "odometer_km": 18250.4, "tank_l": 136, "consumption_l_100km": 13.1},
+    {"brand": "Tata", "model": "Nexon", "year": 2025, "lat": 18.5204, "lon": 73.8567, "odometer_km": 9120.0, "tank_l": 44, "consumption_l_100km": 6.4},
+    {"brand": "Volkswagen", "model": "Golf", "year": 2023, "lat": 52.5200, "lon": 13.4050, "odometer_km": 31877.9, "tank_l": 50, "consumption_l_100km": 5.6},
+    {"brand": "Toyota", "model": "Corolla", "year": 2022, "lat": 51.5072, "lon": -0.1276, "odometer_km": 45210.2, "tank_l": 50, "consumption_l_100km": 5.2},
+    {"brand": "Chevrolet", "model": "Silverado", "year": 2024, "lat": 42.3314, "lon": -83.0458, "odometer_km": 12003.7, "tank_l": 91, "consumption_l_100km": 12.4},
+    {"brand": "Mahindra", "model": "XUV700", "year": 2025, "lat": 12.9716, "lon": 77.5946, "odometer_km": 6544.1, "tank_l": 60, "consumption_l_100km": 7.9},
+    {"brand": "Renault", "model": "Clio", "year": 2023, "lat": 48.8566, "lon": 2.3522, "odometer_km": 27760.0, "tank_l": 42, "consumption_l_100km": 5.0},
+    {"brand": "Hyundai", "model": "Creta", "year": 2024, "lat": 28.6139, "lon": 77.2090, "odometer_km": 15432.8, "tank_l": 50, "consumption_l_100km": 6.8}
+  ],
+  "payload": {
+    "messageId": {"$gen": "uuid"},
+    "timestamp": {"$gen": "timestamp", "format": "iso_ms"},
+    "Vehicle": {
+      "VehicleIdentification": {
+        "VIN": {"$gen": "device_id"},
+        "Brand": "$profile.brand",
+        "Model": "$profile.model",
+        "Year": "$profile.year"
+      },
+      "Speed": {"$gen": "float", "mode": "walk", "as": "speed", "start": [35, 70], "step": 4, "revert": 0.05, "min": 0, "max": 220, "precision": 1, "unit": "km/h"},
+      "IsMoving": {"$gen": "expr", "expr": "speed > 0.5"},
+      "TraveledDistance": {"$gen": "expr", "as": "odometer", "start": "$profile.odometer_km", "expr": "prev.odometer + speed * dt / 3600", "precision": 3, "unit": "km"},
+      "CurrentLocation": {
+        "Latitude": {"$gen": "expr", "as": "lat", "start": "$profile.lat", "expr": "prev.lat + (speed / 3.6) * dt * cos(radians(prev.heading)) / 111320", "precision": 6, "unit": "degrees"},
+        "Longitude": {"$gen": "expr", "as": "lon", "start": "$profile.lon", "expr": "prev.lon + (speed / 3.6) * dt * sin(radians(prev.heading)) / (111320 * cos(radians(prev.lat)))", "precision": 6, "unit": "degrees"},
+        "Heading": {"$gen": "float", "mode": "walk", "as": "heading", "start": [0, 359], "step": 6, "min": 0, "max": 360, "on_limit": "wrap", "precision": 1, "unit": "degrees"}
+      },
+      "Powertrain": {
+        "CombustionEngine": {
+          "IsRunning": true,
+          "Speed": {"$gen": "expr", "as": "rpm", "expr": "clamp(750 + speed * 30 + uniform(-60, 60), 700, 6500)", "cast": "int", "unit": "rpm"},
+          "EngineCoolant": {
+            "Temperature": {"$gen": "float", "mode": "walk", "as": "coolant_temp", "start": [86, 92], "step": 0.8, "revert": 0.15, "min": -40, "max": 140, "precision": 1, "unit": "celsius"}
+          },
+          "EngineOil": {
+            "Temperature": {"$gen": "float", "mode": "walk", "as": "oil_temp", "start": [92, 100], "step": 0.6, "revert": 0.1, "min": -40, "max": 160, "precision": 1, "unit": "celsius"}
+          },
+          "EOP": {"$gen": "int", "mode": "walk", "as": "oil_pressure", "start": [280, 340], "step": 12, "revert": 0.2, "min": 0, "max": 700, "unit": "kPa"},
+          "TPS": {"$gen": "int", "mode": "walk", "as": "throttle", "start": [15, 30], "step": 8, "revert": 0.2, "min": 0, "max": 100, "unit": "percent"}
+        },
+        "FuelSystem": {
+          "RelativeLevel": {"$gen": "float", "mode": "dec", "as": "fuel_level", "start": [35, 95], "step": [0.05, 0.25], "min": 0, "max": 100, "precision": 2, "unit": "percent"},
+          "Range": {"$gen": "expr", "as": "range_m", "expr": "fuel_level / 100 * profile['tank_l'] / profile['consumption_l_100km'] * 100000", "cast": "int", "unit": "m"}
+        }
+      },
+      "LowVoltageBattery": {
+        "CurrentVoltage": {"$gen": "float", "mode": "walk", "as": "battery_v", "start": [13.6, 14.2], "step": 0.05, "revert": 0.2, "min": 10.5, "max": 15.0, "precision": 2, "unit": "V"}
+      },
+      "OBD": {
+        "DTCList": {"$gen": "const", "as": "dtc_list", "value": []}
+      }
+    }
+  },
+  "alerts": [
+    {
+      "id": "ENGINE_OVERHEAT",
+      "severity": "critical",
+      "description": "Coolant temperature at or above 110 C for 2 consecutive readings (OBD-II P0217 territory).",
+      "field": "coolant_temp",
+      "op": ">=",
+      "value": 110,
+      "consecutive": 2,
+      "message": "Coolant {value} C >= {threshold} C"
+    },
+    {
+      "id": "LOW_OIL_PRESSURE",
+      "severity": "critical",
+      "description": "Engine oil pressure below 100 kPa while the engine is turning.",
+      "all": [
+        {"field": "oil_pressure", "op": "<", "value": 100},
+        {"field": "rpm", "op": ">", "value": 0}
+      ],
+      "message": "Oil pressure {value} kPa below {threshold} kPa with engine running"
+    },
+    {
+      "id": "LOW_FUEL",
+      "severity": "warning",
+      "description": "Fuel tank at or below 10 %.",
+      "field": "fuel_level",
+      "op": "<=",
+      "value": 10,
+      "message": "Fuel level {value} % <= {threshold} %"
+    },
+    {
+      "id": "OVERSPEED",
+      "severity": "warning",
+      "description": "Speed above 130 km/h for 3 consecutive readings (debounced).",
+      "field": "speed",
+      "op": ">",
+      "value": 130,
+      "consecutive": 3,
+      "message": "Speed {value} km/h above {threshold} km/h"
+    },
+    {
+      "id": "LOW_BATTERY_VOLTAGE",
+      "severity": "warning",
+      "description": "12 V system below 11.8 V (battery or alternator problem).",
+      "field": "battery_v",
+      "op": "<",
+      "value": 11.8,
+      "message": "12V battery at {value} V"
+    },
+    {
+      "id": "DTC_PRESENT",
+      "severity": "warning",
+      "description": "The vehicle reports one or more OBD-II diagnostic trouble codes.",
+      "field": "dtc_list",
+      "op": "not_empty",
+      "message": "Diagnostic trouble codes reported: {value}"
+    }
+  ]
+}

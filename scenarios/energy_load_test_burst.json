@@ -1,0 +1,17 @@
+{
+  "name": "energy_load_test_burst",
+  "title": "Load test: one day of 15-minute data for 500 meters",
+  "description": "Burst mode (period 0): 500 smart meters x 96 intervals = 48,000 payloads generated as fast as possible with simulated timestamps covering 24 hours. Use it to measure your ingestion pipeline's throughput, or to backfill a time-series database / dashboard with a realistic day of data. The console prints every 5,000th payload; everything goes to CSV.",
+  "domain": "energy",
+  "tags": ["load-test", "burst", "backfill"],
+  "run": {
+    "devices": 500,
+    "limit": 96,
+    "period": 0,
+    "tick": 900,
+    "seed": 96,
+    "sinks": [{"type": "console", "every": 5000}, "csv"]
+  },
+  "expect": [],
+  "exclusive": false
+}

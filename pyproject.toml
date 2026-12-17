@@ -1,0 +1,71 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mqtt-telemetry-lab"
+version = "1.0.0"
+description = "Standards-based async IoT telemetry simulator with an alert oracle: verify your application raises the right alerts before real devices exist."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Martian-1517" }]
+keywords = ["iot", "mqtt", "telemetry", "simulator", "asyncio", "fastapi", "aws-iot", "mock-data", "testing"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Framework :: AsyncIO",
+    "Framework :: FastAPI",
+    "Topic :: Software Development :: Testing",
+    "Topic :: System :: Networking :: Monitoring",
+]
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.29",
+    "pydantic>=2.6",
+    "httpx>=0.27",
+    "rich>=13.7",
+    "faker>=24.0",
+    "truststore>=0.9",
+]
+
+[project.optional-dependencies]
+mqtt = ["aiomqtt>=2.0"]
+dev = ["pytest>=8.0", "pytest-asyncio>=0.23", "ruff>=0.4"]
+
+[project.scripts]
+telemetry-sim = "telemetry_sim.cli:main"
+
+[project.urls]
+Repository = "https://github.com/Martian-1517/MQTT-Telemetry-Lab"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+telemetry_sim = ["py.typed", "api/static/*.html"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-ra"
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "ASYNC"]
+# B008: FastAPI's Depends()/Query() defaults. ASYNC109: `timeout` parameters are deliberate public API
+# (RunManager.stop/SimulationRun.wait and the ?timeout= query parameter).
+ignore = ["B008", "ASYNC109"]
+
+[tool.ruff.lint.per-file-ignores]
+# The Postman generator is mostly literal request descriptions and JavaScript test snippets.
+"scripts/build_postman_collection.py" = ["E501"]
